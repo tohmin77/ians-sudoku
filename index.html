@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ian's Sudoku</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800;900&display=swap">
+<style>
+/* Layout: one centred play column on a bright gradient field with drifting digits; the game splits into board | controls on wide screens */
+:root{
+  --ink:#24135a; --ink-soft:#6a5b9c; --paper:#ffffff; --paper-2:#f6f2ff;
+  --easy:#17b26a; --easy-d:#0d8a4f;
+  --medium:#ff8a1f; --medium-d:#cf6400;
+  --hard:#ff3d7f; --hard-d:#c81c5a;
+  --sun:#ffd23f; --sky:#2f6bff; --grape:#7c4dff; --grape-d:#5a2fd6; --mint:#2fd4c4; --teal:#00a99d;
+  --bad:#e0234e; --bad-bg:#ffe1e8;
+  --peer:#efe9ff; --same:#d9ccff; --sel:#ffd84d;
+  --line:#d6ccf2;
+  --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{min-height:100%}
+body{margin:0;font-family:var(--body);color:var(--ink);background:#ff9d5c;overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+/* ---------- Background ---------- */
+.bg{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:
+    radial-gradient(circle at 8% 12%, #ff5fa2 0, rgba(255,95,162,0) 42%),
+    radial-gradient(circle at 92% 8%, #ffd23f 0, rgba(255,210,63,0) 40%),
+    radial-gradient(circle at 88% 88%, #2fd4c4 0, rgba(47,212,196,0) 46%),
+    radial-gradient(circle at 10% 92%, #7c4dff 0, rgba(124,77,255,0) 48%),
+    radial-gradient(circle at 50% 50%, #ff8a4c 0, rgba(255,138,76,0) 60%),
+    linear-gradient(135deg,#ff7aa8,#ffb14a 45%,#5fd0ff);
+}
+.float{position:absolute;font-family:var(--display);font-weight:800;line-height:1;color:rgba(255,255,255,.26);animation:drift ease-in-out infinite alternate;user-select:none}
+@keyframes drift{from{transform:translateY(0) rotate(-8deg)}to{transform:translateY(-46px) rotate(10deg)}}
+
+.app{position:relative;z-index:1;max-width:1000px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* ---------- Chunky buttons ---------- */
+.btn{border:0;border-radius:16px;padding:12px 20px;font-family:var(--display);font-weight:800;font-size:1.15rem;line-height:1;
+  background:var(--b,#fff);color:var(--t,var(--ink));box-shadow:0 6px 0 var(--bd,#cfc3ee),0 12px 22px rgba(36,19,90,.18);
+  transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(5px);box-shadow:0 1px 0 var(--bd,#cfc3ee),0 4px 10px rgba(36,19,90,.18)}
+
+/* ---------- Home ---------- */
+.home{display:grid;justify-items:center;gap:26px;padding-top:12px}
+.logo{margin:0;display:grid;justify-items:center;gap:4px;text-align:center}
+.logo-top{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,6vw,2.6rem);color:#fff;text-shadow:0 4px 0 var(--ink);letter-spacing:.01em}
+.tiles{display:flex;gap:clamp(4px,1.4vw,10px)}
+.tile{width:clamp(44px,13vw,74px);aspect-ratio:1;display:grid;place-items:center;border-radius:16px;
+  font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,7vw,3rem);color:#fff;
+  border:4px solid var(--ink);box-shadow:0 6px 0 var(--ink);animation:bob 2.4s ease-in-out infinite}
+.tile:nth-child(odd){transform:rotate(-5deg)}
+.tile:nth-child(even){transform:rotate(5deg)}
+@keyframes bob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+.tag{margin:0;max-width:34ch;text-align:center;font-weight:800;font-size:1.05rem;color:#fff;text-shadow:0 2px 0 rgba(36,19,90,.5);text-wrap:balance}
+
+.diffs{display:grid;gap:18px;width:100%;max-width:560px}
+.diff{--c:var(--easy);--cd:var(--easy-d);border:0;border-radius:24px;padding:18px 20px;text-align:left;color:#fff;background:var(--c);
+  box-shadow:0 8px 0 var(--cd),0 16px 30px rgba(36,19,90,.25);display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 14px;
+  transition:transform .08s,box-shadow .08s}
+.diff:active{transform:translateY(6px);box-shadow:0 2px 0 var(--cd),0 6px 14px rgba(36,19,90,.25)}
+.diff.medium{--c:var(--medium);--cd:var(--medium-d)}
+.diff.hard{--c:var(--hard);--cd:var(--hard-d)}
+.diff.locked{--c:#9c90c4;--cd:#6f6499}
+.diff-name{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1}
+.diff-meta{grid-column:1;font-weight:800;font-size:.98rem;opacity:.95}
+.bar{grid-column:1;height:12px;border-radius:99px;background:rgba(255,255,255,.35);overflow:hidden}
+.bar i{display:block;height:100%;background:#fff;border-radius:99px}
+.diff-go{grid-row:1/span 3;grid-column:2;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;color:var(--c);
+  font-family:var(--display);font-weight:800;font-size:1.05rem;box-shadow:inset 0 -4px 0 rgba(36,19,90,.15)}
+.diff-go svg{width:30px;height:30px}
+.reset{background:none;border:0;color:#fff;font-weight:800;font-size:.9rem;text-decoration:underline;text-underline-offset:3px;opacity:.9;padding:6px}
+.reset.armed{background:var(--bad);border-radius:99px;padding:8px 14px;text-decoration:none;opacity:1}
+.saverow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.codebox{width:100%;min-height:72px;resize:vertical;border:3px solid var(--line);border-radius:14px;padding:12px;text-align:center;letter-spacing:.06em;font:800 1.25rem/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--paper-2);word-break:break-all}
+.codebox:focus{outline:none;border-color:var(--grape)}
+.panel-text{margin:0;color:var(--ink-soft);font-weight:700;text-wrap:balance}
+.err{margin:0;color:var(--bad);font-weight:800}
+
+/* ---------- Top bars ---------- */
+.topbar{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-bottom:18px}
+.back{width:52px;height:52px;padding:0;display:grid;place-items:center;border-radius:50%}
+.back svg{width:26px;height:26px}
+.top-title{margin:0;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,5vw,2.1rem);color:#fff;text-shadow:0 3px 0 var(--ink);line-height:1.1}
+.top-sub{display:block;font-family:var(--body);font-size:.95rem;font-weight:800;text-shadow:0 2px 0 rgba(36,19,90,.45)}
+.pill{min-width:52px;padding:8px 12px;border-radius:99px;background:#fff;font-weight:900;font-size:.95rem;text-align:center;box-shadow:0 4px 0 #cfc3ee;font-variant-numeric:tabular-nums}
+
+/* ---------- Level grid ---------- */
+.lvgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(8px,2vw,14px);max-width:600px;margin:0 auto}
+.lv{--c:var(--easy);--cd:var(--easy-d);position:relative;aspect-ratio:1;border:0;border-radius:18px;background:#fff;color:var(--ink);
+  font-family:var(--display);font-weight:800;font-size:clamp(1.3rem,5vw,1.9rem);display:grid;place-items:center;align-content:center;gap:0;
+  box-shadow:0 6px 0 #cfc3ee;transition:transform .08s,box-shadow .08s;padding:0}
+.lv:active{transform:translateY(5px);box-shadow:0 1px 0 #cfc3ee}
+.lv.done{background:var(--c);color:#fff;box-shadow:0 6px 0 var(--cd)}
+.lv.next{outline:4px solid var(--ink);outline-offset:-4px;animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.lv.locked{background:rgba(255,255,255,.5);color:var(--ink-soft);box-shadow:0 6px 0 rgba(36,19,90,.18);cursor:not-allowed}
+.lv.locked svg{width:42%;height:42%}
+.lv .stars{display:flex;gap:1px;line-height:0}
+.lv .stars svg{width:clamp(9px,2.6vw,14px);height:clamp(9px,2.6vw,14px);fill:rgba(255,255,255,.4)}
+.lv .stars svg.on{fill:var(--sun)}
+.lv-num{line-height:1}
+.lv .dot{position:absolute;top:6px;right:6px;width:13px;height:13px;border-radius:50%;background:var(--grape);border:2px solid #fff}
+.continue{width:100%;max-width:560px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;text-align:left;font-size:1.6rem;--b:var(--grape);--t:#fff;--bd:var(--grape-d)}
+.continue small{display:block;font-family:var(--body);font-weight:800;font-size:.95rem;opacity:.92;margin-top:6px}
+.continue svg{width:36px;height:36px;flex:none}
+.lv-medium{--c:var(--medium);--cd:var(--medium-d)}
+.lv-hard{--c:var(--hard);--cd:var(--hard-d)}
+.hintline{max-width:600px;margin:22px auto 0;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(36,19,90,.45);text-wrap:balance}
+
+/* ---------- Game ---------- */
+.game-wrap{display:grid;gap:18px;justify-content:center;grid-template-columns:minmax(0,520px)}
+@media (min-width:880px){.game-wrap{grid-template-columns:minmax(0,520px) 300px;align-items:start}}
+.board-card{background:#fff;padding:clamp(6px,1.6vw,12px);border-radius:24px;box-shadow:0 10px 0 rgba(36,19,90,.25),0 22px 40px rgba(36,19,90,.25)}
+#board{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:3px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;width:100%;aspect-ratio:1}
+.cell{appearance:none;border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;padding:0;margin:0;min-width:0;
+  font-family:var(--display);font-weight:700;font-size:clamp(17px,5.4vw,30px);line-height:1;color:var(--sky);position:relative;display:grid;place-items:center;
+  transition:background-color .12s}
+.cell.br{border-right:3px solid var(--ink)}
+.cell.bb{border-bottom:3px solid var(--ink)}
+.cell.lc{border-right:0}
+.cell.lr{border-bottom:0}
+.cell.given{color:var(--ink);font-weight:800}
+.cell.hinted{color:var(--teal)}
+.rb{font-weight:800;font-size:1.12em;line-height:1;padding:0 .04em;background:linear-gradient(180deg,#ff2d6f 0 30%,#ff7a00 30% 38.5%,#f5b800 38.5% 47%,#12a85f 47% 55.5%,#00a99d 55.5% 64%,#2f5bff 64% 72.5%,#7c3dff 72.5% 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 rgba(36,19,90,.35))}
+.rb.dark{background-image:linear-gradient(180deg,#9e0f3c 0 30%,#a34400 30% 38.5%,#8a6400 38.5% 47%,#086234 47% 55.5%,#00625b 55.5% 64%,#1a35a3 64% 72.5%,#45179e 72.5% 100%);filter:none}
+.cell.peer{background:var(--peer)}
+.cell.same{background:var(--same)}
+.cell.wrong{background:var(--bad-bg);color:var(--bad)}
+.cell.sel{background:var(--sel)}
+.cell:focus-visible{outline:3px solid var(--grape);outline-offset:-3px}
+.cell.pop{animation:pop .28s ease-out}
+.cell.shake{animation:shake .3s}
+@keyframes pop{0%{transform:scale(.6)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;
+  font-family:var(--body);font-weight:900;font-size:clamp(7px,1.9vw,11px);color:var(--ink-soft)}
+
+.side{display:grid;gap:16px;align-content:start}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat{background:#fff;border-radius:16px;padding:8px 10px;text-align:center;box-shadow:0 5px 0 #cfc3ee}
+.stat b{display:block;font-family:var(--display);font-size:1.45rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
+.stat.diffchip{background:var(--c);color:#fff;box-shadow:0 5px 0 var(--cd)}
+.stat.diffchip span{color:rgba(255,255,255,.9)}
+.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.tool{position:relative;padding:10px 2px 9px;display:grid;justify-items:center;gap:4px;font-size:.86rem}
+.tool.armed{--b:var(--bad);--t:#fff;--bd:#a3122f}
+.tool svg{width:24px;height:24px}
+.tool.on{--b:var(--grape);--t:#fff;--bd:var(--grape-d)}
+.tool .count{position:absolute;top:-8px;right:-6px;min-width:24px;height:24px;border-radius:99px;background:var(--hard);color:#fff;font-family:var(--body);font-weight:900;font-size:.8rem;display:grid;place-items:center;border:2px solid #fff}
+.numpad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+@media (min-width:880px){.numpad{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}}
+.num{position:relative;padding:0;height:58px;font-size:1.8rem;border-radius:14px}
+@media (min-width:880px){.num{height:76px;font-size:2.3rem;border-radius:18px}}
+.num small{position:absolute;top:4px;right:6px;font-family:var(--body);font-size:.62rem;font-weight:900;opacity:.85}
+.num:disabled{opacity:.28;cursor:default;transform:none}
+
+/* ---------- Win modal ---------- */
+.overlay{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(36,19,90,.55);
+  padding:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.win{background:#fff;border-radius:28px;padding:28px 24px 26px;width:min(100%,400px);text-align:center;display:grid;gap:14px;box-shadow:0 12px 0 var(--grape-d),0 30px 60px rgba(0,0,0,.3);animation:rise .35s ease-out}
+@keyframes rise{from{transform:translateY(30px) scale(.94);opacity:0}to{transform:none;opacity:1}}
+.win h2{margin:0;font-family:var(--display);font-weight:800;font-size:2.3rem;line-height:1;color:var(--grape)}
+.bigstars{display:flex;justify-content:center;gap:8px}
+.bigstars svg{width:56px;height:56px;fill:#e6e0f7}
+.bigstars svg.on{fill:var(--sun);filter:drop-shadow(0 3px 0 #e0a800)}
+.winstats{display:flex;justify-content:center;gap:22px;font-weight:800;color:var(--ink-soft)}
+.winstats b{display:block;font-family:var(--display);font-size:1.5rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.unlock{margin:0;padding:12px;border-radius:16px;background:var(--sun);font-family:var(--display);font-weight:800;font-size:1.2rem;display:flex;align-items:center;justify-content:center;gap:8px}
+.unlock svg{width:22px;height:22px}
+.carry{margin:0;padding:10px 12px;border-radius:14px;background:#d6f5f1;color:#00625b;font-weight:800}
+.winbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+
+/* ---------- Unlock certificate ---------- */
+#certModal{z-index:22}
+.cert{position:relative;width:min(100%,420px);padding:30px 24px 26px;border-radius:22px;text-align:center;display:grid;gap:10px;justify-items:center;
+  border:10px solid transparent;
+  background:linear-gradient(#fffdf4,#fffdf4) padding-box,linear-gradient(135deg,#ff2d6f,#ff7a00,#f5b800,#12a85f,#00a99d,#2f5bff,#7c3dff) border-box;
+  box-shadow:0 30px 60px rgba(0,0,0,.35);animation:rise .45s ease-out}
+.cert::before{content:"";position:absolute;inset:8px;border:2px dashed #e6d9a6;border-radius:13px;pointer-events:none}
+.cert-label{font-weight:900;font-size:.74rem;letter-spacing:.22em;text-transform:uppercase;color:var(--ink-soft)}
+.seal{width:76px;height:76px;border-radius:50%;background:var(--sun);display:grid;place-items:center;box-shadow:0 0 0 6px #ffe891,0 5px 0 6px #e0a800;margin:6px 0 4px}
+.seal svg{width:44px;height:44px;fill:#fff;filter:drop-shadow(0 2px 0 rgba(160,110,0,.5))}
+.cert-title{margin:0;font-family:var(--display);font-weight:800;font-size:clamp(2.8rem,12vw,3.8rem);line-height:1;
+  background:linear-gradient(90deg,#ff2d6f,#ff7a00,#f5b800,#12a85f,#00a99d,#2f5bff,#7c3dff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.cert-main{margin:0;font-family:var(--display);font-weight:800;font-size:1.55rem;line-height:1.15;color:var(--ink)}
+.cert-sub{margin:0;font-weight:700;color:var(--ink-soft)}
+.cert-date{font-weight:800;font-size:.85rem;color:var(--ink-soft);border-top:2px solid #eee3bd;padding-top:8px;min-width:60%}
+.cert .btn{margin-top:6px}
+
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:30;max-width:calc(100% - 32px);
+  background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;z-index:25;pointer-events:none;width:100%;height:100%}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+
+</head>
+<body>
+<div class="bg" id="bg" aria-hidden="true"></div>
+
+<main class="app">
+  <!-- HOME -->
+  <section id="home" class="home">
+    <h1 class="logo">
+      <span class="logo-top">Ian's</span>
+      <span class="tiles" aria-label="Sudoku">
+        <span class="tile" style="background:#ff3d7f">S</span><span class="tile" style="background:#ff8a1f;animation-delay:.15s">U</span><span class="tile" style="background:#ffc400;animation-delay:.3s">D</span><span class="tile" style="background:#17b26a;animation-delay:.45s">O</span><span class="tile" style="background:#2f6bff;animation-delay:.6s">K</span><span class="tile" style="background:#7c4dff;animation-delay:.75s">U</span>
+      </span>
+    </h1>
+    <p class="tag">Fill every row, column and 3×3 box with the numbers 1 to 9. Finish 7 levels to unlock the next difficulty. Your games save as you play.</p>
+    <button class="btn continue" id="continueBtn" type="button" hidden></button>
+    <div class="diffs" id="diffs"></div>
+    <div class="saverow">
+      <button class="btn" id="saveCodeBtn" type="button" style="--b:var(--sky);--t:#fff;--bd:#1d48c4">Save code</button>
+      <button class="btn" id="loadCodeBtn" type="button" style="--b:var(--easy);--t:#fff;--bd:var(--easy-d)">Load code</button>
+    </div>
+    <button class="reset" id="reset" type="button">Reset progress</button>
+  </section>
+
+  <!-- LEVELS -->
+  <section id="levels" hidden>
+    <div class="topbar">
+      <button class="btn back" id="levelsBack" type="button" aria-label="Back to difficulties"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="top-title" id="levelsTitle">Easy</h2>
+      <span class="pill" id="levelsCount">0/40</span>
+    </div>
+    <div class="lvgrid" id="lvgrid"></div>
+    <p class="hintline" id="levelsHint"></p>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" hidden>
+    <div class="topbar">
+      <button class="btn back" id="gameBack" type="button" aria-label="Back to levels"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <h2 class="top-title" id="gameTitle">Level 1</h2>
+      <span class="pill" id="timer">0:00</span>
+    </div>
+    <div class="game-wrap">
+      <div class="board-card"><div id="board" role="grid" aria-label="Sudoku board"></div></div>
+      <div class="side">
+        <div class="stats">
+          <div class="stat diffchip" id="diffChip"><b id="chipName">Easy</b><span>Level</span></div>
+          <div class="stat"><b id="mistakes">0</b><span>Mistakes</span></div>
+          <div class="stat"><b id="filled">0</b><span>Left</span></div>
+        </div>
+        <div class="tools">
+          <button class="btn tool" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
+          <button class="btn tool" id="eraseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="M7 11l6 6"/></svg>Erase</button>
+          <button class="btn tool" id="notesBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span id="notesLabel">Notes</span></button>
+          <button class="btn tool" id="hintBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint<span class="count" id="hintCount">25</span></button>
+          <button class="btn tool" id="restartBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></svg><span id="restartLabel">Restart</span></button>
+        </div>
+        <div class="numpad" id="numpad"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="overlay" id="winModal" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+    <h2 id="winTitle">You solved it!</h2>
+    <div class="bigstars" id="winStars"></div>
+    <div class="winstats">
+      <div><b id="winTime">0:00</b>Time</div>
+      <div><b id="winMistakes">0</b>Mistakes</div>
+    </div>
+    <p class="unlock" id="winUnlock" hidden></p>
+    <p class="carry" id="winCarry" hidden></p>
+    <div class="winbtns">
+      <button class="btn" id="winLevels" type="button">All levels</button>
+      <button class="btn" id="winNext" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Next level</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="codeModal" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <h2 id="codeTitle">Save code</h2>
+    <p class="panel-text" id="codeText"></p>
+    <textarea class="codebox" id="codeBox" spellcheck="false" autocomplete="off" aria-labelledby="codeTitle"></textarea>
+    <p class="err" id="codeErr" hidden></p>
+    <div class="winbtns">
+      <button class="btn" id="codeClose" type="button">Close</button>
+      <button class="btn" id="codeAction" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Copy code</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="certModal" hidden>
+  <div class="cert" role="dialog" aria-modal="true" aria-labelledby="certTitle">
+    <span class="cert-label">Certificate of Achievement</span>
+    <div class="seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg></div>
+    <h2 class="cert-title" id="certTitle">Congrats!</h2>
+    <p class="cert-main" id="certMain">You unlocked Medium!</p>
+    <p class="cert-sub" id="certSub"></p>
+    <span class="cert-date" id="certDate"></span>
+    <button class="btn" id="certClose" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Yay!</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="confetti" hidden></canvas>
+
+<script>
+(function(){
+const LEVELS = 40, UNLOCK_AT = 7, KEY = 'ians-sudoku-progress-v1';
+const DIFFS = [
+  {key:'easy',   name:'Easy',   clues:[50,42], hints:25},
+  {key:'medium', name:'Medium', clues:[39,35], hints:30},
+  {key:'hard',   name:'Hard',   clues:[26,22], hints:35},
+];
+const NUM_BG = ['#ff3d7f','#ff8a1f','#ffc400','#17b26a','#2fd4c4','#2f6bff','#7c4dff','#c04dff','#ff5fa2'];
+const NUM_BD = ['#c81c5a','#cf6400','#c99700','#0d8a4f','#1a9d91','#1d48c4','#5a2fd6','#8f2bc9','#d43b7d'];
+const NUM_TX = ['#fff','#fff','#24135a','#fff','#24135a','#fff','#fff','#fff','#fff'];
+const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="11" rx="3" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
+const STAR = cls => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
+const $ = id => document.getElementById(id);
+/* Levels are numbered straight through: Easy 1-40, Medium 41-80, Hard 81-120 */
+const num = (di, n) => di*LEVELS + n;
+
+/* ---------- Progress (saved in this browser) ---------- */
+function blank(){ return {easy:{},medium:{},hard:{},carry:{}}; }
+function load(){
+  try{ const p = JSON.parse(localStorage.getItem(KEY)); if(p && p.easy && p.medium && p.hard) return p; }catch(e){}
+  return blank();
+}
+let P = load();
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} }
+/* Games in progress, one per level */
+const SAVE_KEY = 'ians-sudoku-saves-v1';
+let SAVES = (function(){ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && typeof s === 'object') return s; }catch(e){} return {}; })();
+function storeSaves(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVES)); }catch(e){} }
+const doneCount = k => Object.keys(P[k]).length;
+const diffUnlocked = di => di === 0 || doneCount(DIFFS[di-1].key) >= UNLOCK_AT;
+const levelUnlocked = (di,n) => diffUnlocked(di) && (n === 1 || !!P[DIFFS[di].key][n-1]);
+
+/* ---------- Puzzle generator (seeded, so each level is always the same puzzle) ---------- */
+function rng(seed){ return function(){ seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(a, r){ for(let i=a.length-1;i>0;i--){ const j = Math.floor(r()*(i+1)); [a[i],a[j]] = [a[j],a[i]]; } return a; }
+function ok(g,i,v){
+  const r = (i/9)|0, c = i%9;
+  for(let k=0;k<9;k++){ if(g[r*9+k]===v || g[k*9+c]===v) return false; }
+  const br = r - r%3, bc = c - c%3;
+  for(let y=0;y<3;y++) for(let x=0;x<3;x++) if(g[(br+y)*9+bc+x]===v) return false;
+  return true;
+}
+function fill(g, r){
+  const i = g.indexOf(0); if(i < 0) return true;
+  for(const v of shuffle([1,2,3,4,5,6,7,8,9], r)){ if(ok(g,i,v)){ g[i]=v; if(fill(g,r)) return true; g[i]=0; } }
+  return false;
+}
+function countSol(g, limit){
+  let best = -1, bestC = null;
+  for(let i=0;i<81;i++){
+    if(g[i]) continue;
+    const c = []; for(let v=1;v<=9;v++) if(ok(g,i,v)) c.push(v);
+    if(c.length === 0) return 0;
+    if(!bestC || c.length < bestC.length){ best = i; bestC = c; if(c.length===1) break; }
+  }
+  if(best < 0) return 1;
+  let total = 0;
+  for(const v of bestC){ g[best]=v; total += countSol(g, limit-total); if(total >= limit) break; }
+  g[best] = 0;
+  return total;
+}
+/* Easy check: the puzzle can be finished just by filling squares where only one number fits */
+function singlesOnly(src){
+  const g = src.slice();
+  for(;;){
+    let empty = 0, moved = false;
+    for(let i=0;i<81;i++){
+      if(g[i]) continue; empty++;
+      let only = 0, n = 0; for(let v=1;v<=9;v++) if(ok(g,i,v)){ only = v; if(++n > 1) break; }
+      if(n === 0) return false;
+      if(n === 1){ g[i] = only; moved = true; }
+    }
+    if(!empty) return true;
+    if(!moved) return false;
+  }
+}
+/* A saved game only counts if it was made for this level's current puzzle */
+function validSave(di, n){
+  const sv = SAVES[di+'-'+n];
+  if(!sv || !Array.isArray(sv.vals) || sv.vals.length !== 81) return false;
+  const {p} = puzzle(di, n);
+  return p.every((v, i) => !v || sv.vals[i] === v);
+}
+const cache = {};
+function puzzle(di, n){
+  const id = di+'-'+n; if(cache[id]) return cache[id];
+  const r = rng(di*100003 + n*7919 + 2026);
+  const [hi, lo] = DIFFS[di].clues;
+  const target = Math.round(hi - (hi-lo) * (n-1) / (LEVELS-1));
+  // Try fresh grids until one can be emptied down to the target (Hard can need a few tries); keep the closest
+  let best = null;
+  for(let attempt=0; attempt<25; attempt++){
+    const sol = new Array(81).fill(0); fill(sol, r);
+    const p = sol.slice(); let clues = 81;
+    for(const i of shuffle([...Array(81).keys()], r)){
+      if(clues <= target) break;
+      const v = p[i]; p[i] = 0;
+      const fine = di === 0 ? singlesOnly(p) : countSol(p.slice(), 2) === 1;
+      if(!fine) p[i] = v; else clues--;
+    }
+    if(!best || clues < best.clues) best = {p, sol, clues};
+    if(clues <= target) break;
+  }
+  return cache[id] = {p: best.p, sol: best.sol};
+}
+
+/* ---------- Screens ---------- */
+let curDiff = 0;
+function show(id){ ['home','levels','game'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
+
+function renderHome(){
+  const box = $('diffs'); box.innerHTML = '';
+  const cb = $('continueBtn'); let latest = null;
+  for(const id in SAVES){
+    const [di, n] = id.split('-').map(Number);
+    if(DIFFS[di] && levelUnlocked(di, n) && !P[DIFFS[di].key][n] && validSave(di, n) && (!latest || SAVES[id].at > latest.at)) latest = {di, n, at: SAVES[id].at, el: SAVES[id].elapsed || 0};
+  }
+  cb.hidden = !latest;
+  if(latest){
+    cb.innerHTML = `<span>Continue<small>${DIFFS[latest.di].name} · Level ${num(latest.di, latest.n)} · ${fmt(latest.el)} played</small></span>${PLAY}`;
+    cb.onclick = () => openGame(latest.di, latest.n);
+  }
+  DIFFS.forEach((d, di) => {
+    const open = diffUnlocked(di), done = doneCount(d.key);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'diff ' + d.key + (open ? '' : ' locked');
+    let meta, pct;
+    if(open){ meta = `${done} of ${LEVELS} levels done`; pct = done / LEVELS * 100; }
+    else { const prev = DIFFS[di-1]; const have = Math.min(doneCount(prev.key), UNLOCK_AT); meta = `Finish ${UNLOCK_AT} ${prev.name} levels to unlock (${have}/${UNLOCK_AT})`; pct = have / UNLOCK_AT * 100; }
+    b.innerHTML = `<span class="diff-name">${d.name}</span><span class="diff-meta">${meta}</span><span class="bar"><i style="width:${pct}%"></i></span><span class="diff-go">${open ? PLAY : LOCK}</span>`;
+    b.setAttribute('aria-label', `${d.name}. ${meta}` + (open ? '' : '. Locked'));
+    b.onclick = () => open ? openLevels(di) : toast(`Locked: ${meta.split(' (')[0].replace(' to unlock','')} first`);
+    box.appendChild(b);
+  });
+}
+
+function openLevels(di){
+  curDiff = di; const d = DIFFS[di];
+  $('levelsTitle').textContent = d.name;
+  $('levelsCount').textContent = `${doneCount(d.key)}/${LEVELS}`;
+  const grid = $('lvgrid'); grid.innerHTML = '';
+  let nextMarked = false;
+  for(let n=1;n<=LEVELS;n++){
+    const rec = P[d.key][n], open = levelUnlocked(di,n);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'lv lv-' + d.key;
+    if(rec){
+      b.classList.add('done');
+      b.innerHTML = `<span class="lv-num">${num(di,n)}</span><span class="stars">${[1,2,3].map(s=>STAR(s<=rec.stars?'on':'')).join('')}</span>`;
+      b.setAttribute('aria-label', `Level ${num(di,n)}, done, ${rec.stars} stars`);
+    } else if(open){
+      if(!nextMarked){ b.classList.add('next'); nextMarked = true; }
+      const saved = validSave(di, n);
+      b.innerHTML = `<span class="lv-num">${num(di,n)}</span>${saved ? '<span class="dot"></span>' : ''}`;
+      b.setAttribute('aria-label', `Level ${num(di,n)}` + (saved ? ', saved game' : ''));
+    } else {
+      b.classList.add('locked');
+      b.innerHTML = LOCK;
+      b.setAttribute('aria-label', `Level ${num(di,n)}, locked`);
+    }
+    b.onclick = () => open ? openGame(di, n) : toast(`Finish level ${num(di,n-1)} to unlock level ${num(di,n)}`);
+    grid.appendChild(b);
+  }
+  const next = DIFFS[di+1];
+  const done = doneCount(d.key);
+  $('levelsHint').textContent = next
+    ? (diffUnlocked(di+1) ? `${next.name} is unlocked. Keep going for more stars!` : `Finish ${Math.max(0, UNLOCK_AT - done)} more ${d.name} level${UNLOCK_AT-done===1?'':'s'} to unlock ${next.name}.`)
+    : 'The toughest puzzles. Can you finish all 40?';
+  show('levels');
+}
+
+/* ---------- Game ---------- */
+let G = null, tick = null;
+const fmt = ms => { const s = Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; };
+const elapsed = () => G ? (G.paused ? G.elapsed : Date.now() - G.start) : 0;
+
+const boardEl = $('board'); const cells = [];
+for(let i=0;i<81;i++){
+  const r = (i/9)|0, c = i%9;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'cell'; b.dataset.i = i; b.setAttribute('role','gridcell');
+  if(c===2||c===5) b.classList.add('br'); if(c===8) b.classList.add('lc');
+  if(r===2||r===5) b.classList.add('bb'); if(r===8) b.classList.add('lr');
+  b.dataset.base = b.className;
+  b.onclick = () => { if(G){ G.sel = i; render(); } };
+  boardEl.appendChild(b); cells.push(b);
+}
+const numpad = $('numpad'); const numBtns = [];
+for(let v=1;v<=9;v++){
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn num';
+  b.style.cssText = `--b:${NUM_BG[v-1]};--bd:${NUM_BD[v-1]};--t:${NUM_TX[v-1]}`;
+  b.innerHTML = `${v}<small></small>`;
+  b.onclick = () => place(v);
+  numpad.appendChild(b); numBtns.push(b);
+}
+
+/* Hints: each level gives its difficulty's hints (Easy 25, Medium 30, Hard 35).
+   Hints left over when level k is finished for the first time go only to level k+1 (P.carry[k+1]):
+   Level 1 -> 2, Level 40 -> 41, and Level 8 never skips ahead to Level 41. */
+function openGame(di, n, opts){
+  curDiff = di;
+  const HINTS = DIFFS[di].hints;
+  const {p, sol} = puzzle(di, n);
+  G = {di, n, sol, vals: p.slice(), given: p.map(v => v>0), hinted: new Array(81).fill(false),
+       notes: new Array(81).fill(0), sel: p.indexOf(0), mistakes: 0, hints: HINTS, notesMode: false,
+       hist: [], start: Date.now(), elapsed: 0, paused: false, over: false, ticks: 0, touched: false};
+  let bonus = 0;
+  if(opts && typeof opts.startHints === 'number') G.hints = opts.startHints;
+  else if(!P[DIFFS[di].key][n]){ bonus = ((P.carry || {})[num(di,n)]) | 0; G.hints = HINTS + bonus; }
+  G.startHints = G.hints;
+  let resumed = false;
+  const sv = SAVES[di+'-'+n];
+  if(validSave(di, n)){
+    G.vals = sv.vals.slice(); G.notes = sv.notes.slice(); G.hinted = sv.hinted.slice();
+    G.given = p.map((v,i) => v > 0 || G.hinted[i]);
+    G.mistakes = sv.mistakes | 0; G.hints = typeof sv.hints === 'number' ? sv.hints : HINTS; G.notesMode = !!sv.notesMode;
+    G.startHints = typeof sv.startHints === 'number' ? sv.startHints : HINTS; bonus = 0;
+    G.elapsed = sv.elapsed | 0; G.start = Date.now() - G.elapsed;
+    G.sel = G.vals.findIndex((v,i) => v !== sol[i]);
+    G.touched = true; resumed = true;
+  }
+  const d = DIFFS[di];
+  $('gameTitle').textContent = `Level ${num(di,n)}`;
+  $('chipName').textContent = d.name;
+  const chip = $('diffChip');
+  chip.style.setProperty('--c', `var(--${d.key})`); chip.style.setProperty('--cd', `var(--${d.key}-d)`);
+  $('chipName').nextElementSibling.textContent = `Level ${num(di,n)}`;
+  clearInterval(tick); tick = setInterval(()=>{ $('timer').textContent = fmt(elapsed()); if(G && G.touched && !G.over && ++G.ticks % 10 === 0) saveGame(); }, 500);
+  $('timer').textContent = fmt(elapsed());
+  show('game'); render();
+  if(resumed) toast('Welcome back! Your saved game is loaded.');
+  else if(bonus) toast(`+${bonus} bonus hint${bonus === 1 ? '' : 's'} from Level ${num(di,n) - 1}!`);
+}
+
+function render(anim){
+  const sel = G.sel, sv = sel >= 0 ? G.vals[sel] : 0;
+  const sr = sel >= 0 ? (sel/9)|0 : -1, sc = sel % 9, sb = sel >= 0 ? ((sr/3)|0)*3 + ((sc/3)|0) : -1;
+  for(let i=0;i<81;i++){
+    const b = cells[i], v = G.vals[i], r = (i/9)|0, c = i%9, bx = ((r/3)|0)*3 + ((c/3)|0);
+    let cls = b.dataset.base;
+    if(G.given[i]) cls += G.hinted[i] ? ' hinted' : ' given';
+    if(i === sel) cls += ' sel';
+    else if(v && sv && v === sv) cls += ' same';
+    else if(sel >= 0 && (r===sr || c===sc || bx===sb)) cls += ' peer';
+    if(v && v !== G.sol[i]) cls += ' wrong';
+    if(anim && anim.i === i) cls += ' ' + anim.type;
+    b.className = cls;
+    if(v){ if(v !== G.sol[i]) b.innerHTML = `<span class="rb dark">${v}</span>`; else if(!G.given[i]) b.innerHTML = `<span class="rb">${v}</span>`; else b.textContent = v; }
+    else if(G.notes[i]){
+      let h = '<span class="notes">'; for(let k=1;k<=9;k++) h += `<span>${G.notes[i] & (1<<k) ? k : ''}</span>`; b.innerHTML = h + '</span>';
+    } else b.textContent = '';
+    b.setAttribute('aria-label', `Row ${r+1}, column ${c+1}, ${v || 'empty'}`);
+  }
+  let left = 0;
+  for(let v=1;v<=9;v++){
+    let placed = 0; for(let i=0;i<81;i++) if(G.vals[i]===v && G.sol[i]===v) placed++;
+    numBtns[v-1].querySelector('small').textContent = 9 - placed;
+    numBtns[v-1].disabled = placed >= 9;
+  }
+  for(let i=0;i<81;i++) if(G.vals[i] !== G.sol[i]) left++;
+  $('mistakes').textContent = G.mistakes;
+  $('filled').textContent = left;
+  $('hintCount').textContent = G.hints;
+  $('hintBtn').disabled = G.hints === 0;
+  $('notesBtn').classList.toggle('on', G.notesMode);
+  $('notesBtn').setAttribute('aria-pressed', G.notesMode);
+  $('notesLabel').textContent = G.notesMode ? 'Notes on' : 'Notes';
+  if(G.touched && !G.over) saveGame();
+}
+
+function saveGame(){
+  if(!G || G.over) return;
+  SAVES[G.di+'-'+G.n] = {vals: G.vals, notes: G.notes, hinted: G.hinted, mistakes: G.mistakes, hints: G.hints, startHints: G.startHints, notesMode: G.notesMode, elapsed: elapsed(), at: Date.now()};
+  storeSaves();
+}
+
+const locked = i => G.given[i] || (G.vals[i] && G.vals[i] === G.sol[i]);
+function peersOf(i){ const r=(i/9)|0, c=i%9, out=[]; for(let j=0;j<81;j++){ const rr=(j/9)|0, cc=j%9; if(j!==i && (rr===r||cc===c||(((rr/3)|0)===((r/3)|0) && ((cc/3)|0)===((c/3)|0)))) out.push(j); } return out; }
+
+function place(v){
+  if(!G || G.over) return;
+  const i = G.sel;
+  if(i < 0){ toast('Tap a square first'); return; }
+  if(locked(i)) return;
+  G.touched = true;
+  if(G.notesMode){
+    G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
+    G.vals[i] = 0; G.notes[i] ^= (1<<v); render(); return;
+  }
+  if(G.vals[i] === v) return;
+  G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
+  G.vals[i] = v; G.notes[i] = 0;
+  if(v !== G.sol[i]){ G.mistakes++; render({i, type:'shake'}); return; }
+  for(const j of peersOf(i)) G.notes[j] &= ~(1<<v);
+  render({i, type:'pop'});
+  checkWin();
+}
+function erase(){
+  if(!G || G.over) return; const i = G.sel;
+  if(i < 0 || locked(i) || (!G.vals[i] && !G.notes[i])) return;
+  G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
+  G.touched = true; G.vals[i] = 0; G.notes[i] = 0; render();
+}
+function undo(){
+  if(!G || G.over) return;
+  const h = G.hist.pop(); if(!h){ toast('Nothing to undo'); return; }
+  if(G.given[h.i]) return;
+  G.touched = true; G.vals[h.i] = h.v; G.notes[h.i] = h.notes; G.sel = h.i; render();
+}
+function hint(){
+  if(!G || G.over || G.hints === 0) return;
+  let i = G.sel;
+  if(i < 0 || G.vals[i] === G.sol[i]){ i = G.vals.findIndex((v,k) => v !== G.sol[k]); }
+  if(i < 0) return;
+  G.vals[i] = G.sol[i]; G.notes[i] = 0; G.given[i] = true; G.hinted[i] = true; G.hints--; G.sel = i; G.touched = true;
+  for(const j of peersOf(i)) G.notes[j] &= ~(1<<G.sol[i]);
+  render({i, type:'pop'}); checkWin();
+}
+
+function checkWin(){
+  if(!G.vals.every((v,i) => v === G.sol[i])) return;
+  G.over = true; const t = elapsed(); clearInterval(tick); $('timer').textContent = fmt(t);
+  const d = DIFFS[G.di], stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
+  const nextWasOpen = G.di < 2 && diffUnlocked(G.di+1);
+  const prev = P[d.key][G.n];
+  P[d.key][G.n] = {stars: Math.max(stars, prev ? prev.stars : 0), time: prev ? Math.min(prev.time, t) : t};
+  const k = num(G.di, G.n);
+  if(!P.carry || typeof P.carry !== 'object') P.carry = {};
+  delete P.bank;
+  if(!prev) delete P.carry[k];  // this level has used its carried hints
+  const carried = (!prev && k < DIFFS.length * LEVELS) ? G.hints : 0;
+  if(carried) P.carry[k + 1] = carried;
+  save();
+  delete SAVES[G.di+'-'+G.n]; storeSaves();
+  $('winStars').innerHTML = [1,2,3].map(s => STAR(s<=stars?'on':'')).join('');
+  $('winTime').textContent = fmt(t);
+  $('winMistakes').textContent = G.mistakes;
+  $('winCarry').hidden = !carried;
+  if(carried) $('winCarry').textContent = `${carried} unused hint${carried === 1 ? '' : 's'} carried to Level ${k + 1}`;
+  const un = $('winUnlock');
+  const unlockedNow = G.di < 2 && !nextWasOpen && diffUnlocked(G.di+1);
+  if(unlockedNow){
+    $('certMain').textContent = `You unlocked ${DIFFS[G.di+1].name}!`;
+    $('certSub').textContent = `For finishing ${UNLOCK_AT} ${d.name} levels`;
+    try{ $('certDate').textContent = new Date().toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'}); }catch(e){ $('certDate').textContent = ''; }
+  }
+  if(unlockedNow){ un.innerHTML = `${LOCK.replace('<rect','<rect opacity=".35"')} ${DIFFS[G.di+1].name} unlocked!`; un.hidden = false; }
+  else if(doneCount(d.key) === LEVELS && !prev){ un.textContent = `All ${LEVELS} ${d.name} levels done!`; un.hidden = false; }
+  else un.hidden = true;
+  const canNext = G.n < LEVELS;
+  $('winNext').hidden = !canNext;
+  setTimeout(() => {
+    $('winModal').hidden = false;
+    if(unlockedNow){ $('certModal').hidden = false; $('certClose').focus(); confettiRain(); }
+    else $('winNext').hidden ? $('winLevels').focus() : $('winNext').focus();
+  }, 450);
+  if(!unlockedNow) confetti();
+}
+
+/* ---------- Controls ---------- */
+$('undoBtn').onclick = undo;
+$('eraseBtn').onclick = erase;
+$('hintBtn').onclick = hint;
+$('notesBtn').onclick = () => { if(G){ G.notesMode = !G.notesMode; render(); } };
+const restartBtn = $('restartBtn');
+const disarmRestart = () => { clearTimeout(restartBtn.t); restartBtn.classList.remove('armed'); $('restartLabel').textContent = 'Restart'; };
+restartBtn.onclick = () => {
+  if(!G || G.over) return;
+  if(!restartBtn.classList.contains('armed')){
+    restartBtn.classList.add('armed'); $('restartLabel').textContent = 'Sure?';
+    toast('Tap Restart again to start this level over');
+    clearTimeout(restartBtn.t); restartBtn.t = setTimeout(disarmRestart, 3000);
+    return;
+  }
+  disarmRestart();
+  const again = {startHints: G.startHints};  // keep any carried-over hints
+  delete SAVES[G.di+'-'+G.n]; storeSaves();
+  openGame(G.di, G.n, again);
+  toast('Level restarted');
+};
+$('levelsBack').onclick = () => { renderHome(); show('home'); };
+$('gameBack').onclick = () => { disarmRestart(); if(G && G.touched && !G.over) saveGame(); clearInterval(tick); G = null; openLevels(curDiff); };
+$('certClose').onclick = () => { $('certModal').hidden = true; $('winNext').hidden ? $('winLevels').focus() : $('winNext').focus(); };
+$('winLevels').onclick = () => { $('winModal').hidden = true; openLevels(G.di); };
+$('winNext').onclick = () => { $('winModal').hidden = true; openGame(G.di, G.n + 1); };
+
+const resetBtn = $('reset');
+resetBtn.onclick = () => {
+  if(resetBtn.classList.contains('armed')){
+    P = blank(); save(); SAVES = {}; storeSaves(); resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset progress'; renderHome(); toast('Progress cleared');
+  } else {
+    resetBtn.classList.add('armed'); resetBtn.textContent = 'Tap again to erase all progress';
+    clearTimeout(resetBtn.t); resetBtn.t = setTimeout(()=>{ resetBtn.classList.remove('armed'); resetBtn.textContent = 'Reset progress'; }, 3500);
+  }
+};
+
+/* ---------- Save code / Load code (move progress to another link or device) ---------- */
+const CODE_PREFIX = 'IANSUDOKU1-';
+let codeMode = 'save';
+/* Short code: 2 bits of stars per level (120 levels), trimmed, plus a check byte, written in easy-to-read letters and digits */
+const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const chk = bytes => { let x = 0; for(const b of bytes) x = (x*31 + b) & 255; return x ^ 0x5A; };
+/* Version 2 code: levels unlock in order, so each difficulty is stored as a count of finished levels,
+   then the stars, packed as runs (e.g. "35 levels of 3 stars") or as a base-3 number, whichever is shorter. */
+const bin = (v, w) => v.toString(2).padStart(w, '0');
+function makeCode(){
+  const counts = DIFFS.map(x => { let k = 0; while(k < LEVELS && P[x.key][k+1]) k++; return k; });
+  const stars = [];
+  DIFFS.forEach((x, di) => { for(let n=1;n<=counts[di];n++) stars.push(Math.min(3, Math.max(1, P[x.key][n].stars|0))); });
+  const head = counts.map(c => bin(c, 6)).join('');
+  let rle = '';
+  for(let i=0;i<stars.length;){ let j = i; while(j < stars.length && stars[j] === stars[i] && j-i < 128) j++; rle += bin(stars[i]-1, 2) + bin(j-i-1, 7); i = j; }
+  let big = 0n; for(let i=stars.length-1;i>=0;i--) big = big*3n + BigInt(stars[i]-1);
+  const w3 = Math.ceil(stars.length * Math.log2(3));
+  const b3 = stars.length ? big.toString(2).padStart(w3, '0') : '';
+  // Exceptions: assume 3 stars, list only the levels that got 1 or 2 stars
+  const ex = []; stars.forEach((v, i) => { if(v < 3) ex.push(bin(i, 7) + (v - 1)); });
+  const exb = ex.length < 128 ? bin(ex.length, 7) + ex.join('') : null;
+  const options = [['00', rle], ['01', b3]]; if(exb !== null) options.push(['10', exb]);
+  options.sort((a, b) => a[1].length - b[1].length);
+  let bits = options[0][0] + head + options[0][1];
+  while(bits.length % 5) bits += '0';
+  let out = '', c = 0;
+  for(let i=0;i<bits.length;i+=5){ const v = parseInt(bits.substr(i,5), 2); out += B32[v]; c = (c*7 + v + 1) % 32; }
+  out += B32[c];
+  return 'IAN-' + out.match(/.{1,4}/g).join('-');
+}
+function readV2(txt){
+  let t = txt.toUpperCase().replace(/[\s-]/g, '');
+  if(!t.startsWith('IAN')) throw new Error('prefix');
+  const vals = [...t.slice(3).replace(/O/g, '0').replace(/[IL]/g, '1')].map(ch => B32.indexOf(ch));
+  if(vals.length < 2 || vals.some(v => v < 0)) throw new Error('char');
+  const c = vals.pop(); let x = 0; for(const v of vals) x = (x*7 + v + 1) % 32;
+  if(x !== c) throw new Error('check');
+  const bits = vals.map(v => bin(v, 5)).join('');
+  let pos = 0;
+  const rd = w => { if(pos + w > bits.length) throw new Error('short'); const v = w ? parseInt(bits.substr(pos, w), 2) : 0; pos += w; return v; };
+  const mode = rd(2), counts = [rd(6), rd(6), rd(6)];
+  if(counts.some(k => k > LEVELS)) throw new Error('count');
+  const N = counts[0] + counts[1] + counts[2], stars = [];
+  if(mode === 0){
+    while(stars.length < N){ const v = rd(2) + 1, len = rd(7) + 1; if(v > 3) throw new Error('star'); for(let k=0;k<len;k++) stars.push(v); }
+    if(stars.length !== N) throw new Error('len');
+  } else if(mode === 2){
+    for(let k=0;k<N;k++) stars.push(3);
+    const m = rd(7);
+    for(let k=0;k<m;k++){ const at = rd(7), v = rd(1) + 1; if(at >= N) throw new Error('index'); stars[at] = v; }
+  } else if(mode === 1){
+    const w3 = Math.ceil(N * Math.log2(3));
+    if(pos + w3 > bits.length) throw new Error('short');
+    let big = w3 ? BigInt('0b' + bits.substr(pos, w3)) : 0n;
+    for(let i=0;i<N;i++){ stars.push(Number(big % 3n) + 1); big /= 3n; }
+  } else throw new Error('mode');
+  const p = blank(); let i = 0;
+  DIFFS.forEach((d, di) => { for(let n=1;n<=counts[di];n++) p[d.key][n] = {stars: stars[i++], time: 0}; });
+  return {p, s: {}};
+}
+function readShort(txt){
+  let t = txt.toUpperCase().replace(/[\s-]/g, '');
+  if(!t.startsWith('IAN')) throw new Error('prefix');
+  t = t.slice(3).replace(/O/g, '0').replace(/[IL]/g, '1');
+  let bits = 0, val = 0; const bytes = [];
+  for(const ch of t){ const v = B32.indexOf(ch); if(v < 0) throw new Error('char'); val = (val<<5) | v; bits += 5; if(bits >= 8){ bytes.push((val >> (bits-8)) & 255); bits -= 8; } val &= (1<<bits) - 1; }
+  if(!bytes.length) throw new Error('empty');
+  const c = bytes.pop();
+  if(chk(bytes) !== c || bytes.length > 30) throw new Error('check');
+  const p = blank();
+  for(let k=0;k<bytes.length*4 && k<DIFFS.length*LEVELS;k++){ const st = (bytes[k>>2] >> ((k&3)*2)) & 3; if(st) p[DIFFS[(k/LEVELS)|0].key][k%LEVELS + 1] = {stars: st, time: 0}; }
+  return {p, s: {}};
+}
+function readCode(txt){
+  const t = txt.replace(/\s+/g, '');
+  if(!t.startsWith(CODE_PREFIX)){ try{ return readV2(txt); }catch(e){ return readShort(txt); } }
+  const d = JSON.parse(atob(t.slice(CODE_PREFIX.length)));
+  if(!d || !d.p || !DIFFS.every(x => d.p[x.key] && typeof d.p[x.key] === 'object')) throw new Error('shape');
+  return d;
+}
+function mergeIn(d){
+  let added = 0;
+  DIFFS.forEach(x => {
+    for(const n in d.p[x.key]){
+      const lv = +n, rec = d.p[x.key][n];
+      if(!(lv >= 1 && lv <= LEVELS) || !rec || typeof rec.stars !== 'number') continue;
+      const cur = P[x.key][lv];
+      if(!cur) added++;
+      P[x.key][lv] = cur ? {stars: Math.max(cur.stars, rec.stars), time: Math.min(cur.time, rec.time || cur.time)} : {stars: rec.stars, time: rec.time || 0};
+    }
+  });
+  const s = d.s && typeof d.s === 'object' ? d.s : {};
+  for(const id in s){
+    const g = s[id];
+    if(!/^[0-2]-\d+$/.test(id) || !g || !Array.isArray(g.vals) || g.vals.length !== 81 || !Array.isArray(g.notes) || !Array.isArray(g.hinted)) continue;
+    if(!SAVES[id] || (g.at || 0) > (SAVES[id].at || 0)) SAVES[id] = g;
+  }
+  save(); storeSaves();
+  return added;
+}
+function openCode(mode){
+  codeMode = mode;
+  const box = $('codeBox'); $('codeErr').hidden = true;
+  if(mode === 'save'){
+    $('codeTitle').textContent = 'Save code';
+    $('codeText').textContent = 'Copy or write down this code. It holds every finished level and its stars. On another link or device, tap Load code and enter it. Half-finished puzzles stay on this device.';
+    box.value = makeCode(); box.readOnly = true;
+    $('codeAction').textContent = 'Copy code';
+  } else {
+    $('codeTitle').textContent = 'Load code';
+    $('codeText').textContent = 'Type or paste a save code. Finished levels from both games are kept, with the best stars.';
+    box.value = ''; box.readOnly = false;
+    $('codeAction').textContent = 'Load progress';
+  }
+  $('codeModal').hidden = false;
+  mode === 'save' ? box.select() : box.focus();
+}
+$('saveCodeBtn').onclick = () => openCode('save');
+$('loadCodeBtn').onclick = () => openCode('load');
+$('codeClose').onclick = () => { $('codeModal').hidden = true; };
+$('codeAction').onclick = () => {
+  const box = $('codeBox');
+  if(codeMode === 'save'){
+    const fallback = () => { box.focus(); box.select(); toast('Code selected. Copy it with Ctrl+C, Cmd+C or a long-press.'); };
+    try{ navigator.clipboard.writeText(box.value).then(() => toast('Code copied'), fallback); }catch(e){ fallback(); }
+    return;
+  }
+  let d;
+  try{ d = readCode(box.value); }
+  catch(e){
+    const err = $('codeErr');
+    err.textContent = box.value.trim() ? "That code doesn't look right. Check it was copied in full." : 'Paste a save code first.';
+    err.hidden = false; return;
+  }
+  const added = mergeIn(d);
+  $('codeModal').hidden = true; renderHome();
+  toast(added ? `Progress loaded: ${added} level${added === 1 ? '' : 's'} added` : 'Progress loaded');
+};
+
+document.addEventListener('keydown', e => {
+  if($('game').hidden || !$('winModal').hidden || !G) return;
+  const k = e.key;
+  if(/^[1-9]$/.test(k)){ place(+k); e.preventDefault(); return; }
+  if(k === 'Backspace' || k === 'Delete' || k === '0'){ erase(); e.preventDefault(); return; }
+  if(k === 'n' || k === 'N'){ G.notesMode = !G.notesMode; render(); return; }
+  if((k === 'z' || k === 'Z') && (e.ctrlKey || e.metaKey)){ undo(); e.preventDefault(); return; }
+  const mv = {ArrowUp:-9, ArrowDown:9, ArrowLeft:-1, ArrowRight:1}[k];
+  if(mv !== undefined){
+    e.preventDefault();
+    let i = G.sel < 0 ? 0 : G.sel; const r = (i/9)|0, c = i%9;
+    if(k==='ArrowLeft') i = r*9 + (c+8)%9; else if(k==='ArrowRight') i = r*9 + (c+1)%9;
+    else if(k==='ArrowUp') i = ((r+8)%9)*9 + c; else i = ((r+1)%9)*9 + c;
+    G.sel = i; render(); cells[i].focus();
+  }
+});
+
+document.addEventListener('visibilitychange', () => {
+  if(!G || G.over) return;
+  if(document.hidden){ if(G.touched) saveGame(); G.elapsed = Date.now() - G.start; G.paused = true; }
+  else if(G.paused){ G.start = Date.now() - G.elapsed; G.paused = false; }
+});
+
+window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGame(); });
+
+/* ---------- Background digits ---------- */
+(function(){
+  const bg = $('bg'), r = rng(7);
+  for(let k=0;k<16;k++){
+    const s = document.createElement('span'); s.className = 'float';
+    s.textContent = 1 + Math.floor(r()*9);
+    s.style.left = (r()*95) + '%'; s.style.top = (r()*95) + '%';
+    s.style.fontSize = (40 + r()*110) + 'px';
+    s.style.animationDuration = (5 + r()*7) + 's';
+    s.style.animationDelay = (-r()*8) + 's';
+    bg.appendChild(s);
+  }
+})();
+
+/* ---------- Confetti ---------- */
+function confetti(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('confetti'), ctx = cv.getContext('2d');
+  cv.hidden = false; cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const parts = Array.from({length:140}, () => ({x: innerWidth/2, y: innerHeight*0.45, vx:(Math.random()-.5)*14, vy: -Math.random()*14-4,
+    s: 6+Math.random()*7, c: NUM_BG[(Math.random()*9)|0], rot: Math.random()*6, vr:(Math.random()-.5)*.4}));
+  const t0 = performance.now();
+  (function frame(t){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    for(const p of parts){ p.vy += .35; p.vx *= .99; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66); ctx.restore(); }
+    if(t - t0 < 2600) requestAnimationFrame(frame); else { ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); cv.hidden = true; }
+  })(t0);
+}
+
+/* Confetti that rains down from the top of the screen (for unlocking a new difficulty) */
+function confettiRain(){
+  if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv = $('confetti'), ctx = cv.getContext('2d');
+  cv.hidden = false; cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio;
+  ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+  const W = innerWidth, H = innerHeight, TOTAL = 260, SPAWN = 2600, parts = [];
+  const t0 = performance.now();
+  (function frame(t){
+    const el = t - t0;
+    while(parts.length < TOTAL * Math.min(1, el / SPAWN)){
+      parts.push({x: Math.random()*W, y: -20 - Math.random()*40, vx: (Math.random()-.5)*1.2, vy: 2.2 + Math.random()*3,
+        s: 7 + Math.random()*7, c: NUM_BG[(Math.random()*9)|0], rot: Math.random()*6, vr: (Math.random()-.5)*.2, sw: Math.random()*6.28});
+    }
+    ctx.clearRect(0, 0, W, H);
+    let alive = 0;
+    for(const p of parts){
+      p.sw += .05; p.x += p.vx + Math.sin(p.sw)*.9; p.y += p.vy; p.rot += p.vr;
+      if(p.y < H + 30) alive++;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2, -p.s/3, p.s, p.s*.66); ctx.restore();
+    }
+    if(el < SPAWN || (alive && el < 9000)) requestAnimationFrame(frame);
+    else { ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); cv.hidden = true; }
+  })(t0);
+}
+
+renderHome();
+})();
+</script>
+</body>
+</html>
