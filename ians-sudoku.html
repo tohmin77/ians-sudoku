@@ -349,7 +349,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
           <div class="stat"><b id="mistakes">0</b><span>Mistakes</span></div>
           <div class="stat"><b id="filled">0</b><span>Left</span></div>
         </div>
-        <div class="coinbar" id="gameCoinBar"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="coinCount" aria-label="Coins">0</b><button class="gem-chip" id="gameGemBar" type="button" aria-label="Diamonds: open the shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="gameGemCount">0</b></button><button class="btn" id="buyHints" type="button" style="--b:var(--sun);--bd:#c99700">+2 hints <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg>10K</button></div>
+        <div class="coinbar" id="gameCoinBar"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="coinCount" aria-label="Coins">0</b><button class="gem-chip" id="gameGemBar" type="button" aria-label="Diamonds: open the shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="gameGemCount">0</b></button><button class="btn" id="buyHints" type="button" style="--b:var(--sun);--bd:#c99700">+1 hint <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg>10K</button></div>
         <div class="tools">
           <button class="btn tool" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
           <button class="btn tool" id="eraseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="M7 11l6 6"/></svg>Erase</button>
@@ -418,10 +418,10 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 <div class="overlay" id="adOffer" hidden>
   <div class="win" role="dialog" aria-modal="true" aria-labelledby="adOfferTitle">
     <h2 id="adOfferTitle">Out of hints!</h2>
-    <p class="panel-text">Watch a short ad to get 10 more hints, or spend 10,000 coins on 2 extra hints. You have <b id="offerCoins">0</b> coins.</p>
+    <p class="panel-text">Watch a short ad to get 10 more hints, or spend 10,000 coins on 1 extra hint. You have <b id="offerCoins">0</b> coins.</p>
     <div class="winbtns">
       <button class="btn" id="adNo" type="button">No thanks</button>
-      <button class="btn" id="adBuy" type="button" style="--b:var(--sun);--bd:#c99700">2 hints for 10,000 coins</button>
+      <button class="btn" id="adBuy" type="button" style="--b:var(--sun);--bd:#c99700">1 hint for 10,000 coins</button>
       <button class="btn" id="adYes" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Watch ad</button>
     </div>
   </div>
@@ -552,10 +552,10 @@ let curDiff = 0;
 function show(id){ ['home','levels','game'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
 
-/* Coins: 10,000 for each level finished for the first time; 10,000 buys 2 hints. Buying is allowed with fewer than 10,000 coins
+/* Coins: 10,000 for each level finished for the first time; 10,000 buys 1 hint. Buying is allowed with fewer than 10,000 coins
    (the total can drop below zero), but not while the total is already negative. */
 const CARRY_CAP = 50;
-const COINS_PER_LEVEL = 10000, PACK_HINTS = 2, PACK_COST = 10000;
+const COINS_PER_LEVEL = 10000, PACK_HINTS = 1, PACK_COST = 10000;
 const coins = () => P.coins | 0;
 /* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60 (DIFFS[].gems). Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
 const SWAP_GEMS = 20, SWAP_COINS = 500;
@@ -599,7 +599,7 @@ function buyHints(){
   if(coins() < 0){ toast(`You can't buy hints while your coins are below zero. Finish a new level to earn ${COINS_PER_LEVEL.toLocaleString()} coins!`); return false; }
   P.coins = coins() - PACK_COST; save();
   G.hints += PACK_HINTS; G.touched = true; render(); showCoins(true);
-  toast(coins() < 0 ? `+${PACK_HINTS} hints! You're at ${coins().toLocaleString()} coins. Finish a new level to earn more.` : `+${PACK_HINTS} hints for ${PACK_COST.toLocaleString()} coins`);
+  toast(coins() < 0 ? `+${PACK_HINTS} hint${PACK_HINTS === 1 ? '' : 's'}! You're at ${coins().toLocaleString()} coins. Finish a new level to earn more.` : `+${PACK_HINTS} hint${PACK_HINTS === 1 ? '' : 's'} for ${PACK_COST.toLocaleString()} coins`);
   return true;
 }
 
@@ -1178,7 +1178,7 @@ const AD_LIST = [
   ['promo','#2f6bff','Shine like a diamond','Finish new levels to earn diamonds: Easy 20, Medium 40, Hard 60.','gem'],
   ['promo','#c04dff','Visit the diamond shop','Tap your diamonds to swap every 20 of them for 500 coins.','gem'],
   ['promo','#ff8a1f','10,000 coins!','Finish a level for the first time to earn 10,000 coins.','coin'],
-  ['promo','#17b26a','Need a hand?','10,000 coins buy 2 extra hints. Tap the yellow button next to your coins.','coin'],
+  ['promo','#17b26a','Need a hand?','10,000 coins buy 1 extra hint. Tap the yellow button next to your coins.','coin'],
   ['promo','#7c4dff','Hard levels, big rewards','Every Hard level you finish gives you 60 diamonds.','gem'],
   ['promo','#ff3d7f','Rainbow numbers','Every correct number you place glows in a flowing rainbow.','tiles'],
   ['promo','#00a99d','120 levels to beat','Easy, Medium and Hard each have 40 levels. How far can you go?','rocket'],
