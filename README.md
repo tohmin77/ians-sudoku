@@ -2,7 +2,7 @@
 
 A colourful sudoku game with 120 levels in three difficulties.
 
-- **Easy** — levels 1–40, 25 hints each
+- **Easy** — levels 1–40, 30 hints each
 - **Medium** — levels 41–80, 30 hints each (unlocks after 7 Easy levels)
 - **Hard** — levels 81–120, 35 hints each (unlocks after 7 Medium levels)
 
