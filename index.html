@@ -201,6 +201,21 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .cert-date{font-weight:800;font-size:.85rem;color:var(--ink-soft);border-top:2px solid #eee3bd;padding-top:8px;min-width:60%}
 .cert .btn{margin-top:6px}
 
+/* ---------- Ad break for extra hints ---------- */
+#adOffer,#adModal{z-index:23}
+.ad{width:min(100%,420px);background:#fff;border-radius:24px;overflow:hidden;display:grid;box-shadow:0 12px 0 var(--grape-d),0 30px 60px rgba(0,0,0,.3);animation:rise .35s ease-out}
+.ad-top{display:flex;justify-content:space-between;align-items:center;padding:12px 16px}
+.ad-tag{font-weight:900;font-size:.8rem;padding:3px 10px;border-radius:99px;background:#ece8f6;color:var(--ink-soft)}
+.ad-count{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:1.2rem;background:var(--ink);color:#fff;font-variant-numeric:tabular-nums}
+.ad-body{min-height:230px;display:grid;place-content:center;gap:10px;padding:24px;text-align:center;color:#fff;background:var(--ac,#7c4dff);position:relative;overflow:hidden}
+.ad-body b{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,8vw,2.4rem);line-height:1.05;text-shadow:0 3px 0 rgba(36,19,90,.35);text-wrap:balance}
+.ad-body span{font-weight:800;font-size:1.05rem;text-wrap:balance}
+.ad-body i{position:absolute;font-style:normal;font-family:var(--display);font-weight:800;color:rgba(255,255,255,.22);animation:drift 3s ease-in-out infinite alternate}
+.ad-bar{height:8px;background:#ece8f6}
+.ad-bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .25s linear}
+.ad .btn{margin:16px}
+.ad .btn:disabled{opacity:.55;cursor:default;transform:none}
+
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:30;max-width:calc(100% - 32px);
   background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -312,6 +327,26 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <p class="cert-sub" id="certSub"></p>
     <span class="cert-date" id="certDate"></span>
     <button class="btn" id="certClose" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Yay!</button>
+  </div>
+</div>
+
+<div class="overlay" id="adOffer" hidden>
+  <div class="win" role="dialog" aria-modal="true" aria-labelledby="adOfferTitle">
+    <h2 id="adOfferTitle">Out of hints!</h2>
+    <p class="panel-text">Watch a short ad to get 10 more hints for this level.</p>
+    <div class="winbtns">
+      <button class="btn" id="adNo" type="button">No thanks</button>
+      <button class="btn" id="adYes" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Watch ad</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="adModal" hidden>
+  <div class="ad" role="dialog" aria-modal="true" aria-label="Advertisement">
+    <div class="ad-top"><span class="ad-tag">Ad</span><span class="ad-count" id="adCount">15</span></div>
+    <div class="ad-body" id="adBody"></div>
+    <div class="ad-bar"><i id="adBar"></i></div>
+    <button class="btn" id="adCollect" type="button" style="--b:var(--easy);--t:#fff;--bd:var(--easy-d)" disabled>Get 10 hints in 15s</button>
   </div>
 </div>
 
@@ -586,8 +621,7 @@ function render(anim){
   for(let i=0;i<81;i++) if(G.vals[i] !== G.sol[i]) left++;
   $('mistakes').textContent = G.mistakes;
   $('filled').textContent = left;
-  $('hintCount').textContent = G.hints;
-  $('hintBtn').disabled = G.hints === 0;
+  $('hintCount').textContent = G.hints > 0 ? G.hints : 'AD';
   $('notesBtn').classList.toggle('on', G.notesMode);
   $('notesBtn').setAttribute('aria-pressed', G.notesMode);
   $('notesLabel').textContent = G.notesMode ? 'Notes on' : 'Notes';
@@ -634,7 +668,8 @@ function undo(){
   G.touched = true; G.vals[h.i] = h.v; G.notes[h.i] = h.notes; G.sel = h.i; render();
 }
 function hint(){
-  if(!G || G.over || G.hints === 0) return;
+  if(!G || G.over) return;
+  if(G.hints === 0){ $('adOffer').hidden = false; $('adYes').focus(); return; }
   let i = G.sel;
   if(i < 0 || G.vals[i] === G.sol[i]){ i = G.vals.findIndex((v,k) => v !== G.sol[k]); }
   if(i < 0) return;
@@ -861,7 +896,7 @@ $('codeAction').onclick = () => {
 };
 
 document.addEventListener('keydown', e => {
-  if($('game').hidden || !$('winModal').hidden || !G) return;
+  if($('game').hidden || !$('winModal').hidden || !$('adOffer').hidden || !$('adModal').hidden || !G) return;
   const k = e.key;
   if(/^[1-9]$/.test(k)){ place(+k); e.preventDefault(); return; }
   if(k === 'Backspace' || k === 'Delete' || k === '0'){ erase(); e.preventDefault(); return; }
@@ -879,11 +914,56 @@ document.addEventListener('keydown', e => {
 
 document.addEventListener('visibilitychange', () => {
   if(!G || G.over) return;
-  if(document.hidden){ if(G.touched) saveGame(); G.elapsed = Date.now() - G.start; G.paused = true; }
-  else if(G.paused){ G.start = Date.now() - G.elapsed; G.paused = false; }
+  if(document.hidden){ if(G.touched) saveGame(); if(!G.paused){ G.elapsed = Date.now() - G.start; G.paused = true; } }
+  else if(G.paused && !G.inAd){ G.start = Date.now() - G.elapsed; G.paused = false; }
 });
 
 window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGame(); });
+
+/* ---------- Ad break: watch a short ad for 10 more hints ----------
+   The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
+const AD_SECONDS = 15, AD_HINTS = 10;
+const ADS = [
+  {t:'Try Hard mode!', s:'Levels 81 to 120 are waiting for you.', c:'#ff3d7f'},
+  {t:'Pro tip: Notes', s:'Turn on Notes to pencil in numbers that might fit.', c:'#2f6bff'},
+  {t:'Go for 3 stars', s:'Finish a level with no mistakes to earn all three.', c:'#17b26a'},
+  {t:'Save your progress', s:'Tap Save code on the home screen to play on another device.', c:'#ff8a1f'},
+];
+let adTimer = null, adNext = 0;
+$('adNo').onclick = () => { $('adOffer').hidden = true; };
+$('adYes').onclick = () => {
+  if(!G || G.over) return;
+  $('adOffer').hidden = true;
+  const a = ADS[adNext++ % ADS.length];
+  const body = $('adBody');
+  body.style.setProperty('--ac', a.c);
+  body.innerHTML = '';
+  for(let k=0;k<6;k++){ const d = document.createElement('i'); d.textContent = 1 + ((k*4 + adNext) % 9); d.style.cssText = `left:${(k*17+5)%92}%;top:${(k*29+8)%80}%;font-size:${40+k*12}px;animation-delay:${-k*.6}s`; body.appendChild(d); }
+  const tb = document.createElement('b'); tb.textContent = a.t; body.appendChild(tb);
+  const ts = document.createElement('span'); ts.textContent = a.s; body.appendChild(ts);
+  // the level's timer stops while the ad plays
+  if(!G.paused){ G.elapsed = Date.now() - G.start; G.paused = true; }
+  G.inAd = true;
+  const btn = $('adCollect'); btn.disabled = true;
+  $('adModal').hidden = false;
+  let shown = 0, last = performance.now();
+  const step = () => {
+    const now = performance.now(); if(!document.hidden) shown += now - last; last = now;
+    const left = Math.max(0, Math.ceil(AD_SECONDS - shown/1000));
+    $('adCount').textContent = left;
+    $('adBar').style.width = Math.min(100, shown / (AD_SECONDS*10)) + '%';
+    if(left === 0){ clearInterval(adTimer); btn.disabled = false; btn.textContent = `Get ${AD_HINTS} hints!`; btn.focus(); }
+    else btn.textContent = `Get ${AD_HINTS} hints in ${left}s`;
+  };
+  clearInterval(adTimer); step(); adTimer = setInterval(step, 250);
+};
+$('adCollect').onclick = () => {
+  if(!G) return;
+  $('adModal').hidden = true; G.inAd = false;
+  if(!document.hidden){ G.start = Date.now() - G.elapsed; G.paused = false; }
+  G.hints += AD_HINTS; G.touched = true; render();
+  toast(`+${AD_HINTS} hints! Good luck.`);
+};
 
 /* ---------- Background digits ---------- */
 (function(){
