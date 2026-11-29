@@ -134,8 +134,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .cell.lr{border-bottom:0}
 .cell.given{color:var(--ink);font-weight:800}
 .cell.hinted{color:var(--teal)}
-.rb{font-weight:800;font-size:1.12em;line-height:1;padding:0 .04em;background:linear-gradient(180deg,#ff2d6f 0 30%,#ff7a00 30% 38.5%,#f5b800 38.5% 47%,#12a85f 47% 55.5%,#00a99d 55.5% 64%,#2f5bff 64% 72.5%,#7c3dff 72.5% 100%);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 rgba(36,19,90,.35))}
-.rb.dark{background-image:linear-gradient(180deg,#9e0f3c 0 30%,#a34400 30% 38.5%,#8a6400 38.5% 47%,#086234 47% 55.5%,#00625b 55.5% 64%,#1a35a3 64% 72.5%,#45179e 72.5% 100%);filter:none}
+.rb{font-weight:800;font-size:1.12em;line-height:1;padding:0 .04em;background:linear-gradient(180deg,#ff2d6f 0.00% 14.29%,#ff7a00 14.29% 28.57%,#f5b800 28.57% 42.86%,#12a85f 42.86% 57.14%,#00a99d 57.14% 71.43%,#2f5bff 71.43% 85.71%,#7c3dff 85.71% 100.00%) 0 0/100% 1.05em repeat-y;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 0 rgba(36,19,90,.35));animation:flow 1.6s linear infinite}
+@keyframes flow{to{background-position:0 1.05em}}
+.rb.dark{background-image:linear-gradient(180deg,#9e0f3c 0.00% 14.29%,#a34400 14.29% 28.57%,#8a6400 28.57% 42.86%,#086234 42.86% 57.14%,#00625b 57.14% 71.43%,#1a35a3 71.43% 85.71%,#45179e 85.71% 100.00%);filter:none}
 .cell.peer{background:var(--peer)}
 .cell.same{background:var(--same)}
 .cell.wrong{background:var(--bad-bg);color:var(--bad)}
@@ -283,6 +284,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="gemRb" x1="0" y1="0" x2="1" y2="1" spreadMethod="repeat"><stop offset="0.000" stop-color="#ff2d6f"/><stop offset="0.143" stop-color="#ff7a00"/><stop offset="0.286" stop-color="#f5b800"/><stop offset="0.429" stop-color="#12a85f"/><stop offset="0.571" stop-color="#00a99d"/><stop offset="0.714" stop-color="#2f5bff"/><stop offset="0.857" stop-color="#7c3dff"/><stop offset="1" stop-color="#ff2d6f"/><animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="1 1" dur="2.4s" repeatCount="indefinite"/></linearGradient></defs></svg>
 <div class="bg" id="bg" aria-hidden="true"></div>
 
 <main class="app">
@@ -297,7 +299,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
     <p class="tag">Fill every row, column and 3×3 box with the numbers 1 to 9. Finish 7 levels to unlock the next difficulty. Your games save as you play.</p>
     <div class="wallet">
       <div class="coinbar" id="homeCoinBar" aria-label="Coins"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="homeCoinCount">0</b><span>coins</span></div>
-      <button class="coinbar gembar" id="homeGemBar" type="button" aria-label="Diamonds: open the diamond shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="#7fdcff" stroke="#1d48c4" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#1d48c4" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="homeGemCount">0</b><span>diamonds</span></button>
+      <button class="coinbar gembar" id="homeGemBar" type="button" aria-label="Diamonds: open the diamond shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="homeGemCount">0</b><span>diamonds</span></button>
     </div>
     <button class="btn continue" id="continueBtn" type="button" hidden></button>
     <div class="diffs" id="diffs"></div>
@@ -334,7 +336,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
           <div class="stat"><b id="mistakes">0</b><span>Mistakes</span></div>
           <div class="stat"><b id="filled">0</b><span>Left</span></div>
         </div>
-        <div class="coinbar" id="gameCoinBar"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="coinCount" aria-label="Coins">0</b><button class="gem-chip" id="gameGemBar" type="button" aria-label="Diamonds: open the diamond shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="#7fdcff" stroke="#1d48c4" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#1d48c4" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="gameGemCount">0</b></button><button class="btn" id="buyHints" type="button" style="--b:var(--sun);--bd:#c99700">+2 hints <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg>600</button></div>
+        <div class="coinbar" id="gameCoinBar"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="coinCount" aria-label="Coins">0</b><button class="gem-chip" id="gameGemBar" type="button" aria-label="Diamonds: open the diamond shop"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="gameGemCount">0</b></button><button class="btn" id="buyHints" type="button" style="--b:var(--sun);--bd:#c99700">+2 hints <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg>600</button></div>
         <div class="tools">
           <button class="btn tool" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
           <button class="btn tool" id="eraseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="M7 11l6 6"/></svg>Erase</button>
@@ -398,7 +400,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
     <div class="swap">
       <button class="btn" id="gemLess" type="button" aria-label="20 fewer diamonds">&minus;</button>
       <div class="swap-mid" aria-live="polite">
-        <div class="row"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="#7fdcff" stroke="#1d48c4" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#1d48c4" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="swapGems">20</b> diamonds</div>
+        <div class="row"><svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b id="swapGems">20</b> diamonds</div>
         <div class="row">for <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true" style="width:24px;height:24px"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="swapCoins">500</b> coins</div>
       </div>
       <button class="btn" id="gemMore" type="button" aria-label="20 more diamonds">+</button>
@@ -552,8 +554,8 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 const CARRY_CAP = 100;
 const COINS_PER_LEVEL = 10000, PACK_HINTS = 2, PACK_COST = 600;
 const coins = () => P.coins | 0;
-/* Diamonds: 5 for each level finished for the first time. Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
-const GEMS_PER_LEVEL = 5, SWAP_GEMS = 20, SWAP_COINS = 500;
+/* Diamonds: 40 for each level finished for the first time. Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
+const GEMS_PER_LEVEL = 40, SWAP_GEMS = 20, SWAP_COINS = 500;
 const gems = () => P.gems | 0;
 let swapN = 1;
 function showShop(){
