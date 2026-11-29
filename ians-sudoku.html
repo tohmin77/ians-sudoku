@@ -227,6 +227,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes hop{from{transform:translateY(6px) scale(.92)}to{transform:translateY(-8px) scale(1.08)}}
 .wave{animation:wave .8s ease-in-out infinite alternate;transform-box:fill-box}
 @keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.spin{animation:spin 4s linear infinite;transform-box:view-box}
+@keyframes spin{to{transform:rotate(360deg)}}
+.blink{animation:blink 2.4s ease-in-out infinite;transform-box:view-box}
+@keyframes blink{0%,88%,100%{transform:scaleY(1)}93%{transform:scaleY(.1)}}
 .punch{opacity:0;animation:punch .45s ease-out 6s forwards}
 @keyframes punch{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.punch{opacity:1}}
@@ -964,20 +968,88 @@ window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGa
 /* ---------- Ad break: watch a short ad for 10 more hints ----------
    The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
 const AD_SECONDS = 15, AD_HINTS = 10;
-/* Ads: each has its own colour, picture and kind (promo, tip, fun fact, joke, brain break). Shown in a shuffled order. */
+/* Ads: 50 built-in ads of five kinds (promo, tip, fun fact, joke, brain break), each with its own colour and animated picture.
+   Shown in a shuffled order so every ad is seen before any repeats. All text here is fixed, written for this game. */
 const STAR_P = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
-const ADS = [
-  {c:'#ff3d7f', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><g class="fly"><path d="M50 6c15 13 21 32 18 54H32C29 38 35 19 50 6z" fill="#fff"/><circle cx="50" cy="36" r="8" fill="#2f6bff"/><path d="M32 58 18 74l15-3zM68 58l14 16-15-3z" fill="#ffd23f"/><path d="M41 61h18l-9 25z" fill="#ff8a1f"/></g></svg><b>Blast off to Hard mode!</b><span>Levels 81 to 120 are waiting for you.</span>`},
-  {c:'#17b26a', h:`<svg class="ad-art" viewBox="0 0 120 60" aria-hidden="true">${[0,1,2].map(k=>`<g transform="translate(${k*40+4} 8) scale(1.8)"><path class="hop" style="animation-delay:${k*.2}s" d="${STAR_P}" fill="#ffd23f" stroke="#24135a" stroke-width="1.2"/></g>`).join('')}</svg><b>Collect all 3 stars</b><span>Finish a level with no mistakes to earn every star.</span>`},
-  {c:'#2f6bff', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="14" width="72" height="72" rx="10" fill="#fff"/>${[1,2,3,4,5,6,7,8,9].map((n,i)=>`<text x="${26+(i%3)*24}" y="${38+((i/3)|0)*24}" font-size="16" fill="${[1,4,7].includes(n)?'#2f6bff':'#c9c2e6'}" text-anchor="middle">${n}</text>`).join('')}<g class="wave" style="transform-origin:70px 80px"><path d="M64 84l22-36 8 5-22 36-10 4z" fill="#ffd23f" stroke="#24135a" stroke-width="2"/></g></svg><b>Pro tip: use Notes</b><span>Pencil in the numbers that might fit a square.</span>`},
-  {c:'#ff8a1f', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><path d="M28 70a18 18 0 0 1 2-36 24 24 0 0 1 44 6 15 15 0 0 1-2 30z" fill="#fff"/><g class="fly"><path d="M50 62V40m-10 10 10-10 10 10" stroke="#ff8a1f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>Playing on another device?</b><span>Tap Save code on the home screen to take your stars with you.</span>`},
-  {c:'#7c4dff', h:`<small>Did you know?</small><span class="big">6,670,903,752,021,072,936,960</span><span>That's how many different finished sudoku grids there are!</span>`},
-  {c:'#00a99d', h:`<small>Did you know?</small><b>Su-doku</b><span>The name comes from Japanese and means "single number". Each number goes in a row only once.</span>`},
-  {c:'#c04dff', h:`<small>Fun fact</small><b>1+2+3+...+9 = 45</b><span>So every row, every column and every box in a finished sudoku adds up to 45.</span>`},
-  {c:'#ffc400', h:`<small>Joke time</small><b style="color:#24135a;text-shadow:none">Why was 6 afraid of 7?</b><span class="punch" style="color:#24135a">Because 7 8 9!</span>`},
-  {c:'#ff5fa2', h:`<small>Joke time</small><b>What did the 0 say to the 8?</b><span class="punch">"Nice belt!"</span>`},
-  {c:'#2fd4c4', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="22" r="11" fill="#fff"/><path d="M50 34v32M50 66l-12 22M50 66l12 22" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g class="wave" style="transform-origin:50px 40px"><path d="M50 40 30 12M50 40 70 12" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g></svg><b style="color:#24135a;text-shadow:none">Brain break!</b><span style="color:#24135a">Stand up and stretch your arms up high. Your brain will thank you.</span>`},
+const svg = (inner, vb = '0 0 100 100') => `<svg class="ad-art" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
+const ART = {
+  rocket: () => svg(`<g class="fly"><path d="M50 6c15 13 21 32 18 54H32C29 38 35 19 50 6z" fill="#fff"/><circle cx="50" cy="36" r="8" fill="#2f6bff"/><path d="M32 58 18 74l15-3zM68 58l14 16-15-3z" fill="#ffd23f"/><path d="M41 61h18l-9 25z" fill="#ff8a1f"/></g>`),
+  stars: () => svg([0,1,2].map(k => `<g transform="translate(${k*40+4} 8) scale(1.8)"><path class="hop" style="animation-delay:${k*.2}s" d="${STAR_P}" fill="#ffd23f" stroke="#24135a" stroke-width="1.2"/></g>`).join(''), '0 0 120 60'),
+  pencil: () => svg(`<rect x="14" y="14" width="72" height="72" rx="10" fill="#fff"/>${[1,2,3,4,5,6,7,8,9].map((n,i) => `<text x="${26+(i%3)*24}" y="${38+((i/3)|0)*24}" font-size="16" fill="${[1,4,7].includes(n)?'#2f6bff':'#c9c2e6'}" text-anchor="middle">${n}</text>`).join('')}<g class="wave" style="transform-origin:70px 80px"><path d="M64 84l22-36 8 5-22 36-10 4z" fill="#ffd23f" stroke="#24135a" stroke-width="2"/></g>`),
+  cloud: () => svg(`<path d="M28 70a18 18 0 0 1 2-36 24 24 0 0 1 44 6 15 15 0 0 1-2 30z" fill="#fff"/><g class="fly"><path d="M50 62V40m-10 10 10-10 10 10" stroke="#ff8a1f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>`),
+  stretch: () => svg(`<circle cx="50" cy="22" r="11" fill="#fff"/><path d="M50 34v32M50 66l-12 22M50 66l12 22" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g class="wave" style="transform-origin:50px 40px"><path d="M50 40 30 12M50 40 70 12" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g>`),
+  bulb: () => svg(`<g class="hop"><path d="M50 12a24 24 0 0 0-14 43c3 3 4 6 4 10h20c0-4 1-7 4-10a24 24 0 0 0-14-43z" fill="#ffd23f" stroke="#24135a" stroke-width="3"/><rect x="40" y="68" width="20" height="10" rx="3" fill="#fff" stroke="#24135a" stroke-width="3"/></g>`),
+  dice: () => svg(`<g class="wave" style="transform-origin:50px 50px"><rect x="20" y="20" width="60" height="60" rx="12" fill="#fff" stroke="#24135a" stroke-width="3"/>${[[35,35],[65,35],[50,50],[35,65],[65,65]].map(([x,y]) => `<circle cx="${x}" cy="${y}" r="6" fill="#24135a"/>`).join('')}</g>`),
+  drop: () => svg(`<g class="hop"><path d="M50 10C40 30 26 44 26 60a24 24 0 0 0 48 0c0-16-14-30-24-50z" fill="#fff"/><path d="M38 62a12 12 0 0 0 10 12" stroke="#2fd4c4" stroke-width="5" fill="none" stroke-linecap="round"/></g>`),
+  heart: () => svg(`<path class="hop" d="M50 84C20 62 12 46 12 34a19 19 0 0 1 38-6 19 19 0 0 1 38 6c0 12-8 28-38 50z" fill="#fff"/>`),
+  hive: () => svg([[30,30],[60,30],[45,56],[75,56],[15,56]].map(([x,y],k) => `<path class="hop" style="animation-delay:${k*.15}s" d="M${x} ${y-14}l12 7v14l-12 7-12-7v-14z" fill="#ffd23f" stroke="#24135a" stroke-width="2.5"/>`).join('')),
+  clock: () => svg(`<circle cx="50" cy="50" r="36" fill="#fff" stroke="#24135a" stroke-width="4"/><g class="spin" style="transform-origin:50px 50px"><path d="M50 50V22" stroke="#ff3d7f" stroke-width="5" stroke-linecap="round"/></g><path d="M50 50h16" stroke="#24135a" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#24135a"/>`),
+  tiles: () => svg(['#ff3d7f','#ffc400','#2f6bff'].map((c,k) => `<g transform="translate(${k*38+4} 10)"><g class="hop" style="animation-delay:${k*.2}s"><rect width="32" height="32" rx="8" fill="${c}" stroke="#24135a" stroke-width="3"/><text x="16" y="23" font-size="18" fill="#fff" text-anchor="middle">${[4,5,9][k]}</text></g></g>`).join(''), '0 0 120 56'),
+  eye: () => svg(`<path d="M10 50c20-26 60-26 80 0-20 26-60 26-80 0z" fill="#fff"/><g class="blink" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="13" fill="#24135a"/><circle cx="55" cy="45" r="4" fill="#fff"/></g>`),
+  medal: () => svg(`<path d="M36 10h12l8 26H44zM64 10H52l-8 26h12z" fill="#ff3d7f"/><g class="hop"><circle cx="50" cy="60" r="24" fill="#ffd23f" stroke="#24135a" stroke-width="3"/><path transform="translate(38 48)" d="${STAR_P}" fill="#fff"/></g>`),
+};
+const KIND = {promo: 'New in the game', tip: 'Pro tip', fact: 'Did you know?', joke: 'Joke time', brk: 'Brain break'};
+// [kind, colour, title, line, picture]. Light colours use dark text.
+const AD_LIST = [
+  ['promo','#ff3d7f','Blast off to Hard mode!','Levels 81 to 120 are waiting for you.','rocket'],
+  ['promo','#17b26a','Collect all 3 stars','Finish a level with no mistakes to earn every star.','stars'],
+  ['promo','#ff8a1f','Ready for Medium?','Finish 7 Easy levels to unlock levels 41 to 80.','tiles'],
+  ['promo','#7c4dff','Earn a certificate','Unlock a new difficulty and get your very own Congrats! certificate.','medal'],
+  ['promo','#2f6bff','Beat your best time','Restart any level you have finished and try to solve it faster.','clock'],
+  ['promo','#c04dff','Hints carry over','Hints you don\'t use go to the next level, so save them for the hard ones.','bulb'],
+  ['tip','#2f6bff','Use Notes','Pencil in the numbers that might fit a square.','pencil'],
+  ['tip','#ff8a1f','Playing on another device?','Tap Save code on the home screen to take your stars with you.','cloud'],
+  ['tip','#00a99d','Start with the full ones','Look for a row, column or box that only has one or two empty squares.','tiles'],
+  ['tip','#ff3d7f','Only one fits','Find a square where only one number can go. That\'s your next move!','bulb'],
+  ['tip','#17b26a','Hunt for a number','Pick a number like 5 and ask: where can it go in this box?','pencil'],
+  ['tip','#7c4dff','Spot the same numbers','Tap a number on the board to light up every square with that number.','tiles'],
+  ['tip','#ffc400','Oops? Erase it','A wrong number shows in dark colours. Tap Erase and try another.','pencil'],
+  ['tip','#2fd4c4','Check the box too','A number must fit its row, its column and its 3×3 box.','tiles'],
+  ['tip','#ff5fa2','Slow and steady','Fewer mistakes means more stars. Take your time!','stars'],
+  ['fact','#7c4dff','6,670,903,752,021,072,936,960','That\'s how many different finished sudoku grids there are!','tiles'],
+  ['fact','#00a99d','Su-doku','The name comes from Japanese and means "single number".','tiles'],
+  ['fact','#c04dff','1+2+3+...+9 = 45','So every row, column and box in a finished sudoku adds up to 45.','tiles'],
+  ['fact','#2f6bff','17 numbers','A sudoku needs at least 17 starting numbers to have only one answer.','bulb'],
+  ['fact','#ff8a1f','Born in America','An early version called "Number Place" was printed in a puzzle magazine in 1979.','rocket'],
+  ['fact','#17b26a','81 squares','A sudoku board has 81 squares: 9 rows of 9.','tiles'],
+  ['fact','#ff3d7f','405','Add up every number on a finished sudoku board and you always get 405.','bulb'],
+  ['fact','#ffc400','Opposite sides make 7','On a normal dice, the numbers on opposite sides always add up to 7.','dice'],
+  ['fact','#7c4dff','A googol','is 1 followed by 100 zeros. The name Google came from it!','rocket'],
+  ['fact','#ffc400','Busy bees','Honeybees build their honeycomb out of six-sided shapes called hexagons.','hive'],
+  ['fact','#ff5fa2','8 arms','An octopus has 8 arms, and a spider has 8 legs.','tiles'],
+  ['fact','#2fd4c4','86,400','That\'s how many seconds there are in one day.','clock'],
+  ['fact','#ff8a1f','Pi never ends','Pi starts 3.14159 and its digits go on forever without repeating.','bulb'],
+  ['fact','#17b26a','The 9 trick','Multiply any whole number by 9 and its digits add up to a multiple of 9.','tiles'],
+  ['fact','#ff3d7f','Busy heart','Your heart beats about 100,000 times every day.','heart'],
+  ['fact','#2f6bff','Leap years','Every 4 years or so, February gets a 29th day and the year has 366 days.','clock'],
+  ['fact','#c04dff','Magic numbers','111,111,111 × 111,111,111 = 12,345,678,987,654,321','tiles'],
+  ['fact','#00a99d','Zero is special','Zero is the only number that is neither positive nor negative.','dice'],
+  ['joke','#ffc400','Why was 6 afraid of 7?','Because 7 8 9!'],
+  ['joke','#ff5fa2','What did the 0 say to the 8?','"Nice belt!"'],
+  ['joke','#2f6bff','Why was the math book sad?','It had too many problems.'],
+  ['joke','#17b26a','How do you make seven even?','Take away the "s"!'],
+  ['joke','#ff8a1f','What is a math teacher\'s favourite place?','Times Square!'],
+  ['joke','#7c4dff','Why did the two 4s skip lunch?','They already 8!'],
+  ['joke','#ff3d7f','Why do plants hate math?','It gives them square roots!'],
+  ['joke','#2fd4c4','What did the triangle say to the circle?','"You\'re pointless!"'],
+  ['joke','#c04dff','Why did the student eat his homework?','The teacher said it was a piece of cake!'],
+  ['joke','#00a99d','What do you call friends who love math?','Algebros!'],
+  ['brk','#2fd4c4','Stretch!','Stand up and stretch your arms up high. Your brain will thank you.','stretch'],
+  ['brk','#2f6bff','Sip some water','A drink of water helps your brain think clearly.','drop'],
+  ['brk','#17b26a','Rest your eyes','Look at something far away for 20 seconds.','eye'],
+  ['brk','#ff5fa2','Breathe in, breathe out','Take 3 slow, deep breaths. Ready for the next puzzle?','heart'],
+  ['brk','#ff8a1f','Shake it out','Wiggle your fingers and shake your hands for 5 seconds.','stretch'],
+  ['brk','#7c4dff','Big smile!','Puzzles are more fun when you smile. Try it!','stars'],
+  ['brk','#ffc400','Sit up tall','Sit up straight with your feet flat on the floor.','stretch'],
 ];
+const DARK_BG = ['#ffc400','#2fd4c4'];
+const ADS = AD_LIST.map(([k, c, t, line, art]) => {
+  const dark = DARK_BG.includes(c), ink = dark ? ' style="color:#24135a;text-shadow:none"' : '', ink2 = dark ? ' style="color:#24135a"' : '';
+  const pic = art ? ART[art]() : '';
+  const lineHtml = k === 'joke' ? `<span class="punch"${ink2}>${line}</span>` : `<span${ink2}>${line}</span>`;
+  const titleHtml = /^[\d,.+×= ]+$/.test(t) && t.length > 12 ? `<span class="big"${ink}>${t}</span>` : `<b${ink}>${t}</b>`;
+  return {c, h: `${pic}<small${ink2}>${KIND[k]}</small>${titleHtml}${lineHtml}`};
+});
 let adDeck = [];
 const nextAd = () => {
   if(!adDeck.length){ adDeck = ADS.map((_, i) => i); for(let i=adDeck.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [adDeck[i], adDeck[j]] = [adDeck[j], adDeck[i]]; } }
