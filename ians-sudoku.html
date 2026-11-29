@@ -1083,7 +1083,7 @@ window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGa
 /* ---------- Ad break: watch a short ad for 10 more hints ----------
    The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
 const AD_SECONDS = 15, AD_HINTS = 10;
-/* Ads: 50 built-in ads of five kinds (promo, tip, fun fact, joke, brain break), each with its own colour and animated picture.
+/* Ads: 100 built-in ads of five kinds (promo, tip, fun fact, joke, brain break), each with its own colour and animated picture.
    Shown in a shuffled order so every ad is seen before any repeats. All text here is fixed, written for this game. */
 const STAR_P = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
 const svg = (inner, vb = '0 0 100 100') => `<svg class="ad-art" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
@@ -1101,6 +1101,10 @@ const ART = {
   clock: () => svg(`<circle cx="50" cy="50" r="36" fill="#fff" stroke="#24135a" stroke-width="4"/><g class="spin" style="transform-origin:50px 50px"><path d="M50 50V22" stroke="#ff3d7f" stroke-width="5" stroke-linecap="round"/></g><path d="M50 50h16" stroke="#24135a" stroke-width="5" stroke-linecap="round"/><circle cx="50" cy="50" r="4" fill="#24135a"/>`),
   tiles: () => svg(['#ff3d7f','#ffc400','#2f6bff'].map((c,k) => `<g transform="translate(${k*38+4} 10)"><g class="hop" style="animation-delay:${k*.2}s"><rect width="32" height="32" rx="8" fill="${c}" stroke="#24135a" stroke-width="3"/><text x="16" y="23" font-size="18" fill="#fff" text-anchor="middle">${[4,5,9][k]}</text></g></g>`).join(''), '0 0 120 56'),
   eye: () => svg(`<path d="M10 50c20-26 60-26 80 0-20 26-60 26-80 0z" fill="#fff"/><g class="blink" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="13" fill="#24135a"/><circle cx="55" cy="45" r="4" fill="#fff"/></g>`),
+  gem: () => svg(`<g class="hop"><path d="M26 18h48l18 24-42 46L8 42z" fill="url(#gemRb)" stroke="#24135a" stroke-width="3" stroke-linejoin="round"/><path d="M8 42h84M38 18l-6 24 18 46 18-46-6-24" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-linejoin="round"/></g>`),
+  coin: () => svg([0,1,2].map(k => `<g transform="translate(${k*38+6} 10)"><g class="hop" style="animation-delay:${k*.18}s"><circle cx="17" cy="17" r="16" fill="#ffd23f" stroke="#c99700" stroke-width="3"/><circle cx="17" cy="17" r="10" fill="none" stroke="#e0a800" stroke-width="2.4"/><path d="M17 11v12" stroke="#c99700" stroke-width="3.4" stroke-linecap="round"/></g></g>`).join(''), '0 0 120 56'),
+  moon: () => svg(`<path d="M62 14a36 36 0 1 0 24 58A30 30 0 0 1 62 14z" fill="#fff"/>${[[24,22,.0],[80,30,.3],[70,82,.6]].map(([x,y,d]) => `<g transform="translate(${x-7} ${y-7}) scale(.6)"><path class="hop" style="animation-delay:${d}s" d="${STAR_P}" fill="#ffd23f"/></g>`).join('')}`),
+  flower: () => svg(`<g class="spin" style="transform-origin:50px 50px;animation-duration:8s">${[0,60,120,180,240,300].map(a => `<ellipse cx="50" cy="24" rx="11" ry="18" fill="#fff" transform="rotate(${a} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="15" fill="#ffd23f" stroke="#24135a" stroke-width="3"/>`),
   medal: () => svg(`<path d="M36 10h12l8 26H44zM64 10H52l-8 26h12z" fill="#ff3d7f"/><g class="hop"><circle cx="50" cy="60" r="24" fill="#ffd23f" stroke="#24135a" stroke-width="3"/><path transform="translate(38 48)" d="${STAR_P}" fill="#fff"/></g>`),
 };
 const KIND = {promo: 'New in the game', tip: 'Pro tip', fact: 'Did you know?', joke: 'Joke time', brk: 'Brain break'};
@@ -1156,6 +1160,57 @@ const AD_LIST = [
   ['brk','#ff8a1f','Shake it out','Wiggle your fingers and shake your hands for 5 seconds.','stretch'],
   ['brk','#7c4dff','Big smile!','Puzzles are more fun when you smile. Try it!','stars'],
   ['brk','#ffc400','Sit up tall','Sit up straight with your feet flat on the floor.','stretch'],
+  // ---- 50 more ----
+  ['promo','#2f6bff','Shine like a diamond','Finish new levels to earn diamonds: Easy 20, Medium 40, Hard 60.','gem'],
+  ['promo','#c04dff','Visit the diamond shop','Tap your diamonds to swap every 20 of them for 500 coins.','gem'],
+  ['promo','#ff8a1f','10,000 coins!','Finish a level for the first time to earn 10,000 coins.','coin'],
+  ['promo','#17b26a','Need a hand?','600 coins buy 2 more hints. Tap the yellow button next to your coins.','coin'],
+  ['promo','#7c4dff','Hard levels, big rewards','Every Hard level you finish gives you 60 diamonds.','gem'],
+  ['promo','#ff3d7f','Rainbow numbers','Every correct number you place glows in a flowing rainbow.','tiles'],
+  ['promo','#00a99d','120 levels to beat','Easy, Medium and Hard each have 40 levels. How far can you go?','rocket'],
+  ['promo','#ff5fa2','Don\'t save too many','If more than 50 hints are left, only a quarter of them carry to the next level.','bulb'],
+  ['tip','#2f6bff','What\'s missing?','Count which numbers from 1 to 9 a row is still missing.','pencil'],
+  ['tip','#ff8a1f','Tidy your notes','When you place a number, rub it out of the notes in the same row, column and box.','pencil'],
+  ['tip','#17b26a','Look across three boxes','If a number is in two boxes of a row of boxes, the third box needs it in the leftover row.','tiles'],
+  ['tip','#7c4dff','Twins','If two squares in a box can only be the same two numbers, no other square there can use them.','tiles'],
+  ['tip','#ffc400','Feeling stuck?','Switch to a number you haven\'t looked at for a while.','dice'],
+  ['tip','#2fd4c4','Use your keyboard','On a computer, type 1 to 9 and move around with the arrow keys.','tiles'],
+  ['tip','#ff3d7f','The last one is easy','A row with 8 numbers already? The empty square gets whichever number is missing.','bulb'],
+  ['tip','#00a99d','Pick up where you left off','Your game saves as you play. Tap Continue on the home screen.','cloud'],
+  ['tip','#c04dff','Try it again','Tap Restart to play a level again from the start.','clock'],
+  ['tip','#ff5fa2','Keep hints for Hard','Hard levels are tricky, so try not to use all your hints on Easy ones.','bulb'],
+  ['fact','#2f6bff','Made of carbon','A diamond is made of carbon, the same stuff as the "lead" in a pencil.','gem'],
+  ['fact','#7c4dff','Super tough','Diamond is the hardest natural material on Earth.','gem'],
+  ['fact','#ff3d7f','Three hearts','An octopus has three hearts and blue blood.','heart'],
+  ['fact','#2fd4c4','384,000 km','That\'s about how far away the Moon is from Earth.','moon'],
+  ['fact','#c04dff','A very long day','A day on Venus is longer than a whole year on Venus!','moon'],
+  ['fact','#ffc400','Honey keeps','Honey can last for thousands of years without going bad.','hive'],
+  ['fact','#17b26a','1, 1, 2, 3, 5, 8, 13…','In the Fibonacci numbers, each number is the two before it added together.','flower'],
+  ['fact','#ff8a1f','Spiral seeds','The seeds in a sunflower grow in spirals that often match Fibonacci numbers.','flower'],
+  ['fact','#00a99d','8 minutes','Sunlight takes about 8 minutes to travel from the Sun to Earth.','clock'],
+  ['fact','#ff5fa2','Backwards flyers','Hummingbirds can fly backwards, and even upside down for a moment.','heart'],
+  ['fact','#ffc400','Very old money','People were making metal coins more than 2,500 years ago.','coin'],
+  ['fact','#2f6bff','Two little moons','Mars has two moons, called Phobos and Deimos.','moon'],
+  ['fact','#2fd4c4','Six sides','Snowflakes almost always have six sides or six arms.','drop'],
+  ['fact','#7c4dff','F-O-U-R','"Four" has four letters. It\'s the only number word in English that matches its own value!','tiles'],
+  ['joke','#ff8a1f','What do you call a number that can\'t sit still?','A roamin\' numeral!'],
+  ['joke','#2f6bff','Why did the clock get in trouble?','It tocked too much!'],
+  ['joke','#17b26a','How do you count cows?','With a cow-culator!'],
+  ['joke','#ff3d7f','Why did the cookie go to the doctor?','It was feeling crummy.'],
+  ['joke','#7c4dff','What do you call a sleeping dinosaur?','A dino-snore!'],
+  ['joke','#ffc400','Why did the scarecrow win a prize?','He was outstanding in his field!'],
+  ['joke','#00a99d','What do you call a diamond that sings?','A rock star!'],
+  ['joke','#c04dff','What\'s a sudoku\'s favourite snack?','Nine-chos!'],
+  ['joke','#ff5fa2','Why was the pirate so good at math?','He loved arrr-ithmetic!'],
+  ['joke','#2fd4c4','What did one wall say to the other?','"Meet you at the corner!"'],
+  ['brk','#17b26a','Roll your shoulders','Roll your shoulders backwards 5 times, slowly.','stretch'],
+  ['brk','#2f6bff','Green hunt','Look around and find 3 things that are green.','eye'],
+  ['brk','#ff8a1f','Count down','Count backwards slowly from 10 to 1.','clock'],
+  ['brk','#ff3d7f','Star jumps!','Do 5 star jumps, then come back for more hints.','stretch'],
+  ['brk','#7c4dff','Eyes closed','Close your eyes and count to 10. Then open them nice and slowly.','eye'],
+  ['brk','#ffc400','Share a joke','Tell someone your favourite joke from this game.','heart'],
+  ['brk','#00a99d','Wiggle your toes','Wiggle all ten toes for 5 seconds.','stretch'],
+  ['brk','#c04dff','Draw a smile','Draw a big smiley face in the air with your finger.','stars'],
 ];
 const DARK_BG = ['#ffc400','#2fd4c4'];
 const ADS = AD_LIST.map(([k, c, t, line, art]) => {
