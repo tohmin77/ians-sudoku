@@ -217,11 +217,29 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .ad-bar i{display:block;height:100%;width:0;background:var(--sun);transition:width .25s linear}
 .ad .btn{margin:16px}
 .ad .btn:disabled{opacity:.55;cursor:default;transform:none}
+.ad-art{width:120px;height:110px;margin:0 auto;overflow:visible}
+.ad-art text{font-family:var(--display);font-weight:800}
+.ad-body small{font-weight:800;opacity:.9;font-size:.85rem}
+.ad-body .big{font-family:var(--display);font-weight:800;font-size:clamp(1.25rem,5.6vw,1.6rem);line-height:1.15;word-break:break-word}
+.fly{animation:fly 1.6s ease-in-out infinite alternate}
+@keyframes fly{from{transform:translateY(16px)}to{transform:translateY(-10px)}}
+.hop{animation:hop .9s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes hop{from{transform:translateY(6px) scale(.92)}to{transform:translateY(-8px) scale(1.08)}}
+.wave{animation:wave .8s ease-in-out infinite alternate;transform-box:fill-box}
+@keyframes wave{from{transform:rotate(-14deg)}to{transform:rotate(14deg)}}
+.punch{opacity:0;animation:punch .45s ease-out 6s forwards}
+@keyframes punch{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.punch{opacity:1}}
 
 .toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);z-index:30;max-width:calc(100% - 32px);
   background:var(--ink);color:#fff;font-weight:800;padding:12px 18px;border-radius:99px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;z-index:25;pointer-events:none;width:100%;height:100%}
+/* A placed number flies from its coloured button into the square */
+.flynum{position:fixed;z-index:15;display:grid;place-items:center;border-radius:14px;background:var(--b);color:var(--t);
+  font-family:var(--display);font-weight:800;font-size:1.8rem;line-height:1;pointer-events:none;box-shadow:0 8px 18px rgba(36,19,90,.3);will-change:transform}
+.cell.landing{color:transparent!important}
+.cell.landing>*{visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -652,10 +670,31 @@ function place(v){
   if(G.vals[i] === v) return;
   G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
   G.vals[i] = v; G.notes[i] = 0;
-  if(v !== G.sol[i]){ G.mistakes++; render({i, type:'shake'}); return; }
+  if(v !== G.sol[i]){ G.mistakes++; render(); flyDigit(v, i, 'shake'); return; }
   for(const j of peersOf(i)) G.notes[j] &= ~(1<<v);
-  render({i, type:'pop'});
+  render(); flyDigit(v, i, 'pop');
   checkWin();
+}
+function flyDigit(v, i, land){
+  const cell = cells[i], btn = numBtns[v-1];
+  const done = () => { cell.classList.remove('landing', 'pop', 'shake'); void cell.offsetWidth; cell.classList.add(land); };
+  if((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !btn.animate){ done(); return; }
+  const from = btn.getBoundingClientRect(), to = cell.getBoundingClientRect();
+  if(!from.width || !to.width){ done(); return; }
+  const f = document.createElement('div');
+  f.className = 'flynum'; f.textContent = v; f.setAttribute('aria-hidden', 'true');
+  f.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;--b:${NUM_BG[v-1]};--t:${NUM_TX[v-1]}`;
+  document.body.appendChild(f);
+  cell.classList.add('landing');
+  const dx = (to.left + to.width/2) - (from.left + from.width/2), dy = (to.top + to.height/2) - (from.top + from.height/2);
+  const sc = Math.min(to.width / from.width, to.height / from.height);
+  const lift = Math.min(60, Math.abs(dy) * 0.25 + 20);
+  const an = f.animate([
+    {transform: 'translate(0,0) scale(1)'},
+    {transform: `translate(${dx*0.55}px,${dy*0.55 - lift}px) scale(${(1+sc)/2 * 1.12})`, offset: .55},
+    {transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .9}
+  ], {duration: 420, easing: 'cubic-bezier(.35,.7,.35,1)'});
+  an.onfinish = an.oncancel = () => { f.remove(); done(); };
 }
 function erase(){
   if(!G || G.over) return; const i = G.sel;
@@ -925,24 +964,34 @@ window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGa
 /* ---------- Ad break: watch a short ad for 10 more hints ----------
    The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
 const AD_SECONDS = 15, AD_HINTS = 10;
+/* Ads: each has its own colour, picture and kind (promo, tip, fun fact, joke, brain break). Shown in a shuffled order. */
+const STAR_P = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
 const ADS = [
-  {t:'Try Hard mode!', s:'Levels 81 to 120 are waiting for you.', c:'#ff3d7f'},
-  {t:'Pro tip: Notes', s:'Turn on Notes to pencil in numbers that might fit.', c:'#2f6bff'},
-  {t:'Go for 3 stars', s:'Finish a level with no mistakes to earn all three.', c:'#17b26a'},
-  {t:'Save your progress', s:'Tap Save code on the home screen to play on another device.', c:'#ff8a1f'},
+  {c:'#ff3d7f', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><g class="fly"><path d="M50 6c15 13 21 32 18 54H32C29 38 35 19 50 6z" fill="#fff"/><circle cx="50" cy="36" r="8" fill="#2f6bff"/><path d="M32 58 18 74l15-3zM68 58l14 16-15-3z" fill="#ffd23f"/><path d="M41 61h18l-9 25z" fill="#ff8a1f"/></g></svg><b>Blast off to Hard mode!</b><span>Levels 81 to 120 are waiting for you.</span>`},
+  {c:'#17b26a', h:`<svg class="ad-art" viewBox="0 0 120 60" aria-hidden="true">${[0,1,2].map(k=>`<g transform="translate(${k*40+4} 8) scale(1.8)"><path class="hop" style="animation-delay:${k*.2}s" d="${STAR_P}" fill="#ffd23f" stroke="#24135a" stroke-width="1.2"/></g>`).join('')}</svg><b>Collect all 3 stars</b><span>Finish a level with no mistakes to earn every star.</span>`},
+  {c:'#2f6bff', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><rect x="14" y="14" width="72" height="72" rx="10" fill="#fff"/>${[1,2,3,4,5,6,7,8,9].map((n,i)=>`<text x="${26+(i%3)*24}" y="${38+((i/3)|0)*24}" font-size="16" fill="${[1,4,7].includes(n)?'#2f6bff':'#c9c2e6'}" text-anchor="middle">${n}</text>`).join('')}<g class="wave" style="transform-origin:70px 80px"><path d="M64 84l22-36 8 5-22 36-10 4z" fill="#ffd23f" stroke="#24135a" stroke-width="2"/></g></svg><b>Pro tip: use Notes</b><span>Pencil in the numbers that might fit a square.</span>`},
+  {c:'#ff8a1f', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><path d="M28 70a18 18 0 0 1 2-36 24 24 0 0 1 44 6 15 15 0 0 1-2 30z" fill="#fff"/><g class="fly"><path d="M50 62V40m-10 10 10-10 10 10" stroke="#ff8a1f" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g></svg><b>Playing on another device?</b><span>Tap Save code on the home screen to take your stars with you.</span>`},
+  {c:'#7c4dff', h:`<small>Did you know?</small><span class="big">6,670,903,752,021,072,936,960</span><span>That's how many different finished sudoku grids there are!</span>`},
+  {c:'#00a99d', h:`<small>Did you know?</small><b>Su-doku</b><span>The name comes from Japanese and means "single number". Each number goes in a row only once.</span>`},
+  {c:'#c04dff', h:`<small>Fun fact</small><b>1+2+3+...+9 = 45</b><span>So every row, every column and every box in a finished sudoku adds up to 45.</span>`},
+  {c:'#ffc400', h:`<small>Joke time</small><b style="color:#24135a;text-shadow:none">Why was 6 afraid of 7?</b><span class="punch" style="color:#24135a">Because 7 8 9!</span>`},
+  {c:'#ff5fa2', h:`<small>Joke time</small><b>What did the 0 say to the 8?</b><span class="punch">"Nice belt!"</span>`},
+  {c:'#2fd4c4', h:`<svg class="ad-art" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="22" r="11" fill="#fff"/><path d="M50 34v32M50 66l-12 22M50 66l12 22" stroke="#fff" stroke-width="8" stroke-linecap="round"/><g class="wave" style="transform-origin:50px 40px"><path d="M50 40 30 12M50 40 70 12" stroke="#fff" stroke-width="8" stroke-linecap="round"/></g></svg><b style="color:#24135a;text-shadow:none">Brain break!</b><span style="color:#24135a">Stand up and stretch your arms up high. Your brain will thank you.</span>`},
 ];
-let adTimer = null, adNext = 0;
+let adDeck = [];
+const nextAd = () => {
+  if(!adDeck.length){ adDeck = ADS.map((_, i) => i); for(let i=adDeck.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [adDeck[i], adDeck[j]] = [adDeck[j], adDeck[i]]; } }
+  return ADS[adDeck.pop()];
+};
+let adTimer = null;
 $('adNo').onclick = () => { $('adOffer').hidden = true; };
 $('adYes').onclick = () => {
   if(!G || G.over) return;
   $('adOffer').hidden = true;
-  const a = ADS[adNext++ % ADS.length];
+  const a = nextAd();
   const body = $('adBody');
   body.style.setProperty('--ac', a.c);
-  body.innerHTML = '';
-  for(let k=0;k<6;k++){ const d = document.createElement('i'); d.textContent = 1 + ((k*4 + adNext) % 9); d.style.cssText = `left:${(k*17+5)%92}%;top:${(k*29+8)%80}%;font-size:${40+k*12}px;animation-delay:${-k*.6}s`; body.appendChild(d); }
-  const tb = document.createElement('b'); tb.textContent = a.t; body.appendChild(tb);
-  const ts = document.createElement('span'); ts.textContent = a.s; body.appendChild(ts);
+  body.innerHTML = a.h;  // fixed, built-in ad content
   // the level's timer stops while the ad plays
   if(!G.paused){ G.elapsed = Date.now() - G.start; G.paused = true; }
   G.inAd = true;
