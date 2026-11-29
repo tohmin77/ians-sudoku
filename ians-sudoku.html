@@ -441,7 +441,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 
 <script>
 (function(){
-const LEVELS = 40, UNLOCK_AT = 7, KEY = 'ians-sudoku-progress-v1';
+const LEVELS = 20, UNLOCK_AT = 7, KEY = 'ians-sudoku-progress-v1';
 const DIFFS = [
   {key:'easy',   name:'Easy',   clues:[50,42], hints:10, gems:20},
   {key:'medium', name:'Medium', clues:[39,35], hints:10, gems:40},
@@ -454,13 +454,25 @@ const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4.5" y="10.5"
 const PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
 const STAR = cls => `<svg viewBox="0 0 24 24" class="${cls}" aria-hidden="true"><path d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z"/></svg>`;
 const $ = id => document.getElementById(id);
-/* Levels are numbered straight through: Easy 1-40, Medium 41-80, Hard 81-120 */
+/* Levels are numbered straight through: Easy 1-20, Medium 21-40, Hard 41-60 */
 const num = (di, n) => di*LEVELS + n;
 
 /* ---------- Progress (saved in this browser) ---------- */
-function blank(){ return {easy:{},medium:{},hard:{},carry:{}}; }
+function blank(){ return {easy:{},medium:{},hard:{},carry:{},per:LEVELS}; }
 function load(){
-  try{ const p = JSON.parse(localStorage.getItem(KEY)); if(p && p.easy && p.medium && p.hard) return p; }catch(e){}
+  try{
+    const p = JSON.parse(localStorage.getItem(KEY));
+    if(p && p.easy && p.medium && p.hard){
+      /* Each difficulty used to have 40 levels. Carried hints were stored by the old level numbers
+         (Medium 41-80, Hard 81-120), so move them to the new numbers and drop ones for levels 21-40. */
+      if(p.per !== LEVELS){
+        const old = p.per || 40, carry = {};
+        for(const k in p.carry || {}){ const di = ((k - 1) / old) | 0, n = (k - 1) % old + 1; if(n <= LEVELS && di < 3) carry[di * LEVELS + n] = p.carry[k]; }
+        p.carry = carry; p.per = LEVELS;
+      }
+      return p;
+    }
+  }catch(e){}
   return blank();
 }
 let P = load();
@@ -469,7 +481,7 @@ function save(){ try{ localStorage.setItem(KEY, JSON.stringify(P)); }catch(e){} 
 const SAVE_KEY = 'ians-sudoku-saves-v1';
 let SAVES = (function(){ try{ const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if(s && typeof s === 'object') return s; }catch(e){} return {}; })();
 function storeSaves(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVES)); }catch(e){} }
-const doneCount = k => Object.keys(P[k]).length;
+const doneCount = k => Object.keys(P[k]).filter(n => n <= LEVELS).length;
 const diffUnlocked = di => di === 0 || doneCount(DIFFS[di-1].key) >= UNLOCK_AT;
 const levelUnlocked = (di,n) => diffUnlocked(di) && (n === 1 || !!P[DIFFS[di].key][n-1]);
 
@@ -609,7 +621,7 @@ function renderHome(){
   const cb = $('continueBtn'); let latest = null;
   for(const id in SAVES){
     const [di, n] = id.split('-').map(Number);
-    if(DIFFS[di] && levelUnlocked(di, n) && !P[DIFFS[di].key][n] && validSave(di, n) && (!latest || SAVES[id].at > latest.at)) latest = {di, n, at: SAVES[id].at, el: SAVES[id].elapsed || 0};
+    if(DIFFS[di] && n <= LEVELS && levelUnlocked(di, n) && !P[DIFFS[di].key][n] && validSave(di, n) && (!latest || SAVES[id].at > latest.at)) latest = {di, n, at: SAVES[id].at, el: SAVES[id].elapsed || 0};
   }
   cb.hidden = !latest;
   if(latest){
@@ -695,7 +707,7 @@ for(let v=1;v<=9;v++){
 
 /* Hints: each level gives its difficulty's hints (10 on every difficulty).
    Hints left over when level k is finished for the first time go only to level k+1 (P.carry[k+1]):
-   Level 1 -> 2, Level 40 -> 41, and Level 8 never skips ahead to Level 41. */
+   Level 1 -> 2, Level 20 -> 21, and Level 8 never skips ahead to Level 21. */
 function openGame(di, n, opts){
   curDiff = di;
   const HINTS = DIFFS[di].hints;
@@ -943,7 +955,7 @@ resetBtn.onclick = () => {
 /* ---------- Save code / Load code (move progress to another link or device) ---------- */
 const CODE_PREFIX = 'IANSUDOKU1-';
 let codeMode = 'save';
-/* Short code: 2 bits of stars per level (120 levels), trimmed, plus a check byte, written in easy-to-read letters and digits */
+/* Old short code: 2 bits of stars per level (40 levels per difficulty back then), trimmed, plus a check byte, written in easy-to-read letters and digits */
 const B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const chk = bytes => { let x = 0; for(const b of bytes) x = (x*31 + b) & 255; return x ^ 0x5A; };
 /* Version 2 code: levels unlock in order, so each difficulty is stored as a count of finished levels,
@@ -982,7 +994,7 @@ function readV2(txt){
   let pos = 0;
   const rd = w => { if(pos + w > bits.length) throw new Error('short'); const v = w ? parseInt(bits.substr(pos, w), 2) : 0; pos += w; return v; };
   const mode = rd(2), counts = [rd(6), rd(6), rd(6)];
-  if(counts.some(k => k > LEVELS)) throw new Error('count');
+  if(counts.some(k => k > 40)) throw new Error('count');  // codes made when each difficulty had 40 levels still load
   const N = counts[0] + counts[1] + counts[2], stars = [];
   if(mode === 0){
     while(stars.length < N){ const v = rd(2) + 1, len = rd(7) + 1; if(v > 3) throw new Error('star'); for(let k=0;k<len;k++) stars.push(v); }
@@ -998,7 +1010,7 @@ function readV2(txt){
     for(let i=0;i<N;i++){ stars.push(Number(big % 3n) + 1); big /= 3n; }
   } else throw new Error('mode');
   const p = blank(); let i = 0;
-  DIFFS.forEach((d, di) => { for(let n=1;n<=counts[di];n++) p[d.key][n] = {stars: stars[i++], time: 0}; });
+  DIFFS.forEach((d, di) => { for(let n=1;n<=counts[di];n++){ const st = stars[i++]; if(n <= LEVELS) p[d.key][n] = {stars: st, time: 0}; } });
   return {p, s: {}};
 }
 function readShort(txt){
@@ -1011,7 +1023,7 @@ function readShort(txt){
   const c = bytes.pop();
   if(chk(bytes) !== c || bytes.length > 30) throw new Error('check');
   const p = blank();
-  for(let k=0;k<bytes.length*4 && k<DIFFS.length*LEVELS;k++){ const st = (bytes[k>>2] >> ((k&3)*2)) & 3; if(st) p[DIFFS[(k/LEVELS)|0].key][k%LEVELS + 1] = {stars: st, time: 0}; }
+  for(let k=0;k<bytes.length*4 && k<DIFFS.length*40;k++){ const st = (bytes[k>>2] >> ((k&3)*2)) & 3; if(st && k%40 < LEVELS) p[DIFFS[(k/40)|0].key][k%40 + 1] = {stars: st, time: 0}; }
   return {p, s: {}};
 }
 function readCode(txt){
@@ -1135,9 +1147,9 @@ const ART = {
 const KIND = {promo: 'New in the game', tip: 'Pro tip', fact: 'Did you know?', joke: 'Joke time', brk: 'Brain break'};
 // [kind, colour, title, line, picture]. Light colours use dark text.
 const AD_LIST = [
-  ['promo','#ff3d7f','Blast off to Hard mode!','Levels 81 to 120 are waiting for you.','rocket'],
+  ['promo','#ff3d7f','Blast off to Hard mode!','Levels 41 to 60 are waiting for you.','rocket'],
   ['promo','#17b26a','Collect all 3 stars','Finish a level with no mistakes to earn every star.','stars'],
-  ['promo','#ff8a1f','Ready for Medium?','Finish 7 Easy levels to unlock levels 41 to 80.','tiles'],
+  ['promo','#ff8a1f','Ready for Medium?','Finish 7 Easy levels to unlock levels 21 to 40.','tiles'],
   ['promo','#7c4dff','Earn a certificate','Unlock a new difficulty and get your very own Congrats! certificate.','medal'],
   ['promo','#2f6bff','Beat your best time','Restart any level you have finished and try to solve it faster.','clock'],
   ['promo','#c04dff','Hints carry over','Hints you don\'t use go to the next level, so save them for the hard ones.','bulb'],
@@ -1192,7 +1204,7 @@ const AD_LIST = [
   ['promo','#17b26a','Need a hand?','10,000 coins buy 1 extra hint. Tap the yellow button next to your coins.','coin'],
   ['promo','#7c4dff','Hard levels, big rewards','Every Hard level you finish gives you 60 diamonds.','gem'],
   ['promo','#ff3d7f','Rainbow numbers','Every correct number you place glows in a flowing rainbow.','tiles'],
-  ['promo','#00a99d','120 levels to beat','Easy, Medium and Hard each have 40 levels. How far can you go?','rocket'],
+  ['promo','#00a99d','60 levels to beat','Easy, Medium and Hard each have 20 levels. How far can you go?','rocket'],
   ['promo','#ff5fa2','Don\'t save too many','If more than 50 hints are left, only a quarter of them carry to the next level.','bulb'],
   ['tip','#2f6bff','What\'s missing?','Count which numbers from 1 to 9 a row is still missing.','pencil'],
   ['tip','#ff8a1f','Tidy your notes','When you place a number, rub it out of the notes in the same row, column and box.','pencil'],
