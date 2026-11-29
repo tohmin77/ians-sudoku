@@ -6,7 +6,7 @@ A colourful sudoku game with 120 levels in three difficulties.
 - **Medium** — levels 41–80, 30 hints each (unlocks after 7 Easy levels)
 - **Hard** — levels 81–120, 35 hints each (unlocks after 7 Medium levels)
 
-Unused hints from a level carry over to the next level number; if more than 100 are left, half carry over (rounded up). Finishing a level for the first time earns 10,000 coins and 40 diamonds; 600 coins buy 2 more hints (not while coins are below zero), a short in-game ad gives 10, and every 20 diamonds swap for 500 coins. Progress saves in the browser, and a short save code moves it between devices.
+Unused hints from a level carry over to the next level number; if more than 50 are left, only a quarter carry over (rounded to the nearest). Finishing a level for the first time earns 10,000 coins plus diamonds (Easy 20, Medium 40, Hard 60); 600 coins buy 2 more hints (not while coins are below zero), a short in-game ad gives 10, and every 20 diamonds swap for 500 coins. Progress saves in the browser, and a short save code moves it between devices.
 
 ## Files
 

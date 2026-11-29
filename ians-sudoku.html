@@ -442,9 +442,9 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 (function(){
 const LEVELS = 40, UNLOCK_AT = 7, KEY = 'ians-sudoku-progress-v1';
 const DIFFS = [
-  {key:'easy',   name:'Easy',   clues:[50,42], hints:25},
-  {key:'medium', name:'Medium', clues:[39,35], hints:30},
-  {key:'hard',   name:'Hard',   clues:[26,22], hints:35},
+  {key:'easy',   name:'Easy',   clues:[50,42], hints:25, gems:20},
+  {key:'medium', name:'Medium', clues:[39,35], hints:30, gems:40},
+  {key:'hard',   name:'Hard',   clues:[26,22], hints:35, gems:60},
 ];
 const NUM_BG = ['#ff3d7f','#ff8a1f','#ffc400','#17b26a','#2fd4c4','#2f6bff','#7c4dff','#c04dff','#ff5fa2'];
 const NUM_BD = ['#c81c5a','#cf6400','#c99700','#0d8a4f','#1a9d91','#1d48c4','#5a2fd6','#8f2bc9','#d43b7d'];
@@ -553,11 +553,11 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 
 /* Coins: 10,000 for each level finished for the first time; 600 buys 2 hints. Buying is allowed with fewer than 600 coins
    (the total can drop below zero), but not while the total is already negative. */
-const CARRY_CAP = 100;
+const CARRY_CAP = 50;
 const COINS_PER_LEVEL = 10000, PACK_HINTS = 2, PACK_COST = 600;
 const coins = () => P.coins | 0;
-/* Diamonds: 40 for each level finished for the first time. Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
-const GEMS_PER_LEVEL = 40, SWAP_GEMS = 20, SWAP_COINS = 500;
+/* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60 (DIFFS[].gems). Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
+const SWAP_GEMS = 20, SWAP_COINS = 500;
 const gems = () => P.gems | 0;
 let swapN = 1;
 function showShop(){
@@ -837,12 +837,13 @@ function checkWin(){
   if(!P.carry || typeof P.carry !== 'object') P.carry = {};
   delete P.bank;
   if(!prev) delete P.carry[k];  // this level has used its carried hints
-  /* Over 100 left over? Only half carry on, rounded up (135 → 68). */
+  /* More than 50 left over? Only a quarter carry on, rounded to the nearest (.5 rounds up): 54 → 14, 51 → 13, 53 → 13. */
   const left = (!prev && k < DIFFS.length * LEVELS) ? G.hints : 0;
-  const carried = left > CARRY_CAP ? Math.ceil(left / 2) : left;
+  const carried = left > CARRY_CAP ? Math.round(left / 4) : left;
   if(carried) P.carry[k + 1] = carried;
   const earned = prev ? 0 : COINS_PER_LEVEL;
-  if(earned){ P.coins = coins() + earned; P.gems = gems() + GEMS_PER_LEVEL; }
+  const gemsWon = earned ? DIFFS[G.di].gems : 0;
+  if(earned){ P.coins = coins() + earned; P.gems = gems() + gemsWon; }
   save();
   delete SAVES[G.di+'-'+G.n]; storeSaves();
   $('winStars').innerHTML = [1,2,3].map(s => STAR(s<=stars?'on':'')).join('');
@@ -850,12 +851,12 @@ function checkWin(){
   $('winMistakes').textContent = G.mistakes;
   $('winCoins').hidden = !earned;
   if(earned){
-    $('winCoins').innerHTML = `<span>${$('homeCoinBar').querySelector('svg').outerHTML}+${earned.toLocaleString()} coins</span><span>${$('homeGemBar').querySelector('svg').outerHTML}+${GEMS_PER_LEVEL} diamonds</span>`;
+    $('winCoins').innerHTML = `<span>${$('homeCoinBar').querySelector('svg').outerHTML}+${earned.toLocaleString()} coins</span><span>${$('homeGemBar').querySelector('svg').outerHTML}+${gemsWon} diamonds</span>`;
     showCoins(true);
   }
   $('winCarry').hidden = !carried;
   if(carried) $('winCarry').textContent = left > CARRY_CAP
-    ? `${left} unused hints is over ${CARRY_CAP}, so half (${carried}) carried to Level ${k + 1}`
+    ? `${left} unused hints is over ${CARRY_CAP}, so a quarter (${carried}) carried to Level ${k + 1}`
     : `${carried} unused hint${carried === 1 ? '' : 's'} carried to Level ${k + 1}`;
   const un = $('winUnlock');
   const unlockedNow = G.di < 2 && !nextWasOpen && diffUnlocked(G.di+1);
@@ -1180,7 +1181,7 @@ $('gemLess').onclick = () => { swapN--; showShop(); };
 $('gemMore').onclick = () => { swapN++; showShop(); };
 $('gemSwap').onclick = () => {
   const need = swapN * SWAP_GEMS, get = swapN * SWAP_COINS;
-  if(gems() < need){ toast(`You need ${need} diamonds. Finish a new level to earn ${GEMS_PER_LEVEL} more!`); return; }
+  if(gems() < need){ toast(`You need ${need} diamonds. Finish new levels to earn more: Easy 20, Medium 40, Hard 60.`); return; }
   P.gems = gems() - need; P.coins = coins() + get; save();
   showCoins(true); showShop();
   toast(`Swapped ${need} diamonds for ${get.toLocaleString()} coins!`);
