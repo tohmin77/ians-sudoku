@@ -714,6 +714,8 @@ function openGame(di, n, opts){
     G.given = p.map((v,i) => v > 0 || G.hinted[i]);
     G.mistakes = sv.mistakes | 0; G.hints = typeof sv.hints === 'number' ? sv.hints : HINTS; G.notesMode = !!sv.notesMode;
     G.startHints = typeof sv.startHints === 'number' ? sv.startHints : HINTS; bonus = 0;
+    /* A game saved before this difficulty's hints went up gets the extra hints too (e.g. Easy 25 → 30). */
+    if(G.startHints < HINTS){ G.hints += HINTS - G.startHints; G.startHints = HINTS; }
     G.elapsed = sv.elapsed | 0; G.start = Date.now() - G.elapsed;
     G.sel = G.vals.findIndex((v,i) => v !== sol[i]);
     G.touched = true; resumed = true;
