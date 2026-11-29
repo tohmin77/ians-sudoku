@@ -558,10 +558,12 @@ const coins = () => P.coins | 0;
 /* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60 (DIFFS[].gems). Every 20 diamonds swaps for 500 coins (20→500, 40→1,000, 60→1,500 …) */
 const SWAP_GEMS = 20, SWAP_COINS = 500;
 const gems = () => P.gems | 0;
-/* Shop: every deal stacked in layers. Layer n swaps n×20 diamonds for n×500 coins; 100 layers,
-   plus an "all my diamonds" layer when you can afford more than layer 100. */
-/* 100 layers, coloured around the rainbow once every 10 layers, a little deeper each round */
-const LAYER_COLS = Array.from({length: 100}, (_, i) => `hsl(${(i % 10) * 34} 82% ${52 - ((i / 10) | 0) * 1.6}%)`);
+/* Shop: every deal stacked in layers. Layer n swaps n×20 diamonds for n×500 coins; 200 layers,
+   plus an "all my diamonds" layer when you can afford more than layer 200.
+   Layer colours run through 20 rainbow shades, then start again. */
+const LAYER_SHADES = ['#ff3d7f','#ff8a1f','#f5b800','#17b26a','#00a99d','#2fd4c4','#2f6bff','#7c4dff','#c04dff','#ff5fa2',
+                      '#e8333a','#f26b1d','#d9a400','#5aa800','#0f9d58','#0096c7','#3a4fd6','#6a2fd6','#a52fc9','#d6246e'];
+const LAYER_COLS = Array.from({length: 200}, (_, i) => LAYER_SHADES[i % LAYER_SHADES.length]);
 const GEM_SVG = () => $('homeGemBar').querySelector('svg').outerHTML, COIN_SVG = () => $('homeCoinBar').querySelector('svg').outerHTML;
 function showShop(){
   $('shopGems').textContent = gems().toLocaleString();
