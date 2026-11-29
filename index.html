@@ -734,6 +734,17 @@ function openGame(di, n, opts){
 function render(anim){
   const sel = G.sel, sv = sel >= 0 ? G.vals[sel] : 0;
   const sr = sel >= 0 ? (sel/9)|0 : -1, sc = sel % 9, sb = sel >= 0 ? ((sr/3)|0)*3 + ((sc/3)|0) : -1;
+  /* A finished row, column or 3×3 box turns every number in it rainbow, starting numbers and hints included. */
+  const ok = i => G.vals[i] === G.sol[i], doneR = [], doneC = [], doneB = [];
+  for(let k=0;k<9;k++){
+    let r = true, c = true, bx = true;
+    for(let j=0;j<9;j++){
+      if(!ok(k*9 + j)) r = false;
+      if(!ok(j*9 + k)) c = false;
+      if(!ok((((k/3)|0)*3 + ((j/3)|0))*9 + (k%3)*3 + j%3)) bx = false;
+    }
+    doneR[k] = r; doneC[k] = c; doneB[k] = bx;
+  }
   for(let i=0;i<81;i++){
     const b = cells[i], v = G.vals[i], r = (i/9)|0, c = i%9, bx = ((r/3)|0)*3 + ((c/3)|0);
     let cls = b.dataset.base;
@@ -744,7 +755,7 @@ function render(anim){
     if(v && v !== G.sol[i]) cls += ' wrong';
     if(anim && anim.i === i) cls += ' ' + anim.type;
     b.className = cls;
-    if(v){ if(v !== G.sol[i]) b.innerHTML = `<span class="rb dark">${v}</span>`; else if(!G.given[i]) b.innerHTML = `<span class="rb">${v}</span>`; else b.textContent = v; }
+    if(v){ if(v !== G.sol[i]) b.innerHTML = `<span class="rb dark">${v}</span>`; else if(!G.given[i] || doneR[r] || doneC[c] || doneB[bx]) b.innerHTML = `<span class="rb">${v}</span>`; else b.textContent = v; }
     else if(G.notes[i]){
       let h = '<span class="notes">'; for(let k=1;k<=9;k++) h += `<span>${G.notes[i] & (1<<k) ? k : ''}</span>`; b.innerHTML = h + '</span>';
     } else b.textContent = '';
