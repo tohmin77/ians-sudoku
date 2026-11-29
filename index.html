@@ -182,6 +182,18 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .unlock{margin:0;padding:12px;border-radius:16px;background:var(--sun);font-family:var(--display);font-weight:800;font-size:1.2rem;display:flex;align-items:center;justify-content:center;gap:8px}
 .unlock svg{width:22px;height:22px}
 .carry{margin:0;padding:10px 12px;border-radius:14px;background:#d6f5f1;color:#00625b;font-weight:800}
+/* ---------- Coins ---------- */
+.coinbar{display:flex;align-items:center;gap:10px;background:#fff;border-radius:99px;padding:6px 6px 6px 10px;box-shadow:0 5px 0 #cfc3ee}
+.home .coinbar{padding:8px 20px 8px 12px}
+.coin-ic{width:30px;height:30px;flex:none}
+.coinbar b{font-family:var(--display);font-weight:800;font-size:1.4rem;line-height:1;font-variant-numeric:tabular-nums;flex:1}
+.coinbar span{font-weight:800;color:var(--ink-soft)}
+.coinbar .btn{padding:9px 14px;font-size:1rem;border-radius:99px;display:flex;align-items:center;gap:6px}
+.coinbar .btn .coin-ic{width:20px;height:20px}
+.coinbar .btn.poor{opacity:.5}
+.coinbar.bump b{animation:pop .35s ease-out}
+.coinwin{margin:0;padding:10px 12px;border-radius:14px;background:#fff3c4;color:#8a6400;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.coinwin .coin-ic{width:26px;height:26px}
 .winbtns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
 
 /* ---------- Unlock certificate ---------- */
@@ -262,6 +274,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
       </span>
     </h1>
     <p class="tag">Fill every row, column and 3×3 box with the numbers 1 to 9. Finish 7 levels to unlock the next difficulty. Your games save as you play.</p>
+    <div class="coinbar" id="homeCoinBar" aria-label="Coins"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="homeCoinCount">0</b><span>coins</span></div>
     <button class="btn continue" id="continueBtn" type="button" hidden></button>
     <div class="diffs" id="diffs"></div>
     <div class="saverow">
@@ -297,6 +310,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
           <div class="stat"><b id="mistakes">0</b><span>Mistakes</span></div>
           <div class="stat"><b id="filled">0</b><span>Left</span></div>
         </div>
+        <div class="coinbar" id="gameCoinBar"><svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b id="coinCount" aria-label="Coins">0</b><button class="btn" id="buyHints" type="button" style="--b:var(--sun);--bd:#c99700">+2 hints for <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg>600</button></div>
         <div class="tools">
           <button class="btn tool" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
           <button class="btn tool" id="eraseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="M7 11l6 6"/></svg>Erase</button>
@@ -320,6 +334,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     </div>
     <p class="unlock" id="winUnlock" hidden></p>
     <p class="carry" id="winCarry" hidden></p>
+    <p class="coinwin" id="winCoins" hidden></p>
     <div class="winbtns">
       <button class="btn" id="winLevels" type="button">All levels</button>
       <button class="btn" id="winNext" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Next level</button>
@@ -355,9 +370,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <div class="overlay" id="adOffer" hidden>
   <div class="win" role="dialog" aria-modal="true" aria-labelledby="adOfferTitle">
     <h2 id="adOfferTitle">Out of hints!</h2>
-    <p class="panel-text">Watch a short ad to get 10 more hints for this level.</p>
+    <p class="panel-text">Watch a short ad to get 10 more hints, or spend 600 coins on 2 hints. You have <b id="offerCoins">0</b> coins.</p>
     <div class="winbtns">
       <button class="btn" id="adNo" type="button">No thanks</button>
+      <button class="btn" id="adBuy" type="button" style="--b:var(--sun);--bd:#c99700">2 hints for 600 coins</button>
       <button class="btn" id="adYes" type="button" style="--b:var(--grape);--t:#fff;--bd:var(--grape-d)">Watch ad</button>
     </div>
   </div>
@@ -488,7 +504,28 @@ let curDiff = 0;
 function show(id){ ['home','levels','game'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
 
+/* Coins: 500 for each level finished for the first time; 600 buys 2 hints */
+const COINS_PER_LEVEL = 500, PACK_HINTS = 2, PACK_COST = 600;
+const coins = () => P.coins | 0;
+function showCoins(bump){
+  $('homeCoinCount').textContent = coins().toLocaleString();
+  $('coinCount').textContent = coins().toLocaleString();
+  $('offerCoins').textContent = coins().toLocaleString();
+  const poor = coins() < PACK_COST;
+  $('buyHints').classList.toggle('poor', poor); $('adBuy').classList.toggle('poor', poor);
+  if(bump) for(const id of ['homeCoinBar','gameCoinBar']){ const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
+}
+function buyHints(){
+  if(!G || G.over) return false;
+  if(coins() < PACK_COST){ toast(`You need ${PACK_COST} coins. Finish a new level to earn ${COINS_PER_LEVEL}!`); return false; }
+  P.coins = coins() - PACK_COST; save();
+  G.hints += PACK_HINTS; G.touched = true; render(); showCoins(true);
+  toast(`+${PACK_HINTS} hints for ${PACK_COST} coins`);
+  return true;
+}
+
 function renderHome(){
+  showCoins();
   const box = $('diffs'); box.innerHTML = '';
   const cb = $('continueBtn'); let latest = null;
   for(const id in SAVES){
@@ -648,6 +685,7 @@ function render(anim){
   $('notesBtn').setAttribute('aria-pressed', G.notesMode);
   $('notesLabel').textContent = G.notesMode ? 'Notes on' : 'Notes';
   if(G.touched && !G.over) saveGame();
+  showCoins();
 }
 
 function saveGame(){
@@ -734,11 +772,15 @@ function checkWin(){
   if(!prev) delete P.carry[k];  // this level has used its carried hints
   const carried = (!prev && k < DIFFS.length * LEVELS) ? G.hints : 0;
   if(carried) P.carry[k + 1] = carried;
+  const earned = prev ? 0 : COINS_PER_LEVEL;
+  if(earned) P.coins = coins() + earned;
   save();
   delete SAVES[G.di+'-'+G.n]; storeSaves();
   $('winStars').innerHTML = [1,2,3].map(s => STAR(s<=stars?'on':'')).join('');
   $('winTime').textContent = fmt(t);
   $('winMistakes').textContent = G.mistakes;
+  $('winCoins').hidden = !earned;
+  if(earned){ $('winCoins').innerHTML = $('homeCoinBar').querySelector('svg').outerHTML; $('winCoins').append(`+${earned} coins! You now have ${coins().toLocaleString()}.`); showCoins(true); }
   $('winCarry').hidden = !carried;
   if(carried) $('winCarry').textContent = `${carried} unused hint${carried === 1 ? '' : 's'} carried to Level ${k + 1}`;
   const un = $('winUnlock');
@@ -1055,6 +1097,8 @@ const nextAd = () => {
 };
 let adTimer = null;
 $('adNo').onclick = () => { $('adOffer').hidden = true; };
+$('adBuy').onclick = () => { if(buyHints()) $('adOffer').hidden = true; };
+$('buyHints').onclick = buyHints;
 $('adYes').onclick = () => {
   if(!G || G.over) return;
   $('adOffer').hidden = true;
