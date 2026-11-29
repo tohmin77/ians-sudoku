@@ -190,7 +190,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .coinbar span{font-weight:800;color:var(--ink-soft)}
 .coinbar .btn{padding:9px 14px;font-size:1rem;border-radius:99px;display:flex;align-items:center;gap:6px}
 .coinbar .btn .coin-ic{width:20px;height:20px}
-.coinbar .btn.poor{opacity:.5}
+.coinbar.neg b{color:var(--bad)}
 .coinbar.bump b{animation:pop .35s ease-out}
 .coinwin{margin:0;padding:10px 12px;border-radius:14px;background:#fff3c4;color:#8a6400;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
 .coinwin .coin-ic{width:26px;height:26px}
@@ -504,23 +504,21 @@ let curDiff = 0;
 function show(id){ ['home','levels','game'].forEach(s => $(s).hidden = s !== id); window.scrollTo(0,0); }
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(()=>t.classList.remove('show'), 2200); }
 
-/* Coins: 500 for each level finished for the first time; 600 buys 2 hints */
+/* Coins: 500 for each level finished for the first time; 600 buys 2 hints, even without enough coins (the total can go negative) */
 const COINS_PER_LEVEL = 500, PACK_HINTS = 2, PACK_COST = 600;
 const coins = () => P.coins | 0;
 function showCoins(bump){
   $('homeCoinCount').textContent = coins().toLocaleString();
   $('coinCount').textContent = coins().toLocaleString();
   $('offerCoins').textContent = coins().toLocaleString();
-  const poor = coins() < PACK_COST;
-  $('buyHints').classList.toggle('poor', poor); $('adBuy').classList.toggle('poor', poor);
+  $('homeCoinBar').classList.toggle('neg', coins() < 0); $('gameCoinBar').classList.toggle('neg', coins() < 0);
   if(bump) for(const id of ['homeCoinBar','gameCoinBar']){ const el = $(id); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 function buyHints(){
   if(!G || G.over) return false;
-  if(coins() < PACK_COST){ toast(`You need ${PACK_COST} coins. Finish a new level to earn ${COINS_PER_LEVEL}!`); return false; }
   P.coins = coins() - PACK_COST; save();
   G.hints += PACK_HINTS; G.touched = true; render(); showCoins(true);
-  toast(`+${PACK_HINTS} hints for ${PACK_COST} coins`);
+  toast(coins() < 0 ? `+${PACK_HINTS} hints! You're at ${coins().toLocaleString()} coins. Finish a new level to earn more.` : `+${PACK_HINTS} hints for ${PACK_COST} coins`);
   return true;
 }
 
