@@ -485,7 +485,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 
 <div class="overlay" id="adModal" hidden>
   <div class="ad" role="dialog" aria-modal="true" aria-label="Advertisement">
-    <div class="ad-top"><span class="ad-tag">Ad</span><span class="ad-count" id="adCount">15</span></div>
+    <div class="ad-top"><span class="ad-tag">Ad</span><span class="ad-count" id="adCount">8</span></div>
     <div class="ad-body" id="adBody"></div>
     <div class="ad-bar"><i id="adBar"></i></div>
     <button class="btn" id="adCollect" type="button" style="--b:var(--easy);--t:#fff;--bd:var(--easy-d)" disabled>Get 10 hints in 15s</button>
@@ -1175,7 +1175,7 @@ window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGa
 
 /* ---------- Ad break: watch a short ad for 10 more hints ----------
    The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
-const AD_SECONDS = 15, AD_HINTS = 10;
+const AD_SECONDS = 8, AD_HINTS = 10;
 /* Ads: 100 built-in ads of five kinds (promo, tip, fun fact, joke, brain break), each with its own colour and animated picture.
    Shown in a shuffled order so every ad is seen before any repeats. All text here is fixed, written for this game. */
 const STAR_P = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
