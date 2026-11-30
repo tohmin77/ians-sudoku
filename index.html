@@ -457,7 +457,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <li><b>Restart</b> starts the level again. Tap it twice to be sure.</li></ul></section>
       <section style="--l:#00a99d"><h3><span>5</span>Hints</h3>
         <p>Every level starts with <b>10 hints</b>. Hints you don't use move on to the next level the first time you finish it. If more than 50 are left, only a quarter move on.</p>
-        <p>Out of hints? Watch a short ad for <b>10 more</b>, or buy <b>1 hint for 10,000 coins</b>. You can't buy hints while your coins are below zero.</p></section>
+        <p>Out of hints? Watch a short ad for <b>20 more</b>, or buy <b>1 hint for 10,000 coins</b>. You can't buy hints while your coins are below zero.</p></section>
       <section style="--l:#2f6bff"><h3><span>6</span>Levels and stars</h3>
         <p>Easy has levels 1–20, Medium 21–40 and Hard 41–60. Finish a level to open the next one. Finish <b>7 levels</b> to unlock the next difficulty.</p>
         <p>No mistakes = ★★★ &nbsp;·&nbsp; 1–2 mistakes = ★★ &nbsp;·&nbsp; more = ★</p></section>
@@ -484,7 +484,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 <div class="overlay" id="adOffer" hidden>
   <div class="win" role="dialog" aria-modal="true" aria-labelledby="adOfferTitle">
     <h2 id="adOfferTitle">Out of hints!</h2>
-    <p class="panel-text">Watch a short ad to get 10 more hints, or spend 10,000 coins on 1 extra hint. You have <b id="offerCoins">0</b> coins.</p>
+    <p class="panel-text">Watch a short ad to get 20 more hints, or spend 10,000 coins on 1 extra hint. You have <b id="offerCoins">0</b> coins.</p>
     <div class="winbtns">
       <button class="btn" id="adNo" type="button">No thanks</button>
       <button class="btn" id="adBuy" type="button" style="--b:var(--sun);--bd:#c99700">1 hint for 10,000 coins</button>
@@ -498,7 +498,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
     <div class="ad-top"><span class="ad-tag">Ad</span><span class="ad-count" id="adCount">8</span></div>
     <div class="ad-body" id="adBody"></div>
     <div class="ad-bar"><i id="adBar"></i></div>
-    <button class="btn" id="adCollect" type="button" style="--b:var(--easy);--t:#fff;--bd:var(--easy-d)" disabled>Get 10 hints in 15s</button>
+    <button class="btn" id="adCollect" type="button" style="--b:var(--easy);--t:#fff;--bd:var(--easy-d)" disabled>Get 20 hints in 8s</button>
   </div>
 </div>
 
@@ -1226,9 +1226,9 @@ document.addEventListener('visibilitychange', () => {
 
 window.addEventListener('pagehide', () => { if(G && G.touched && !G.over) saveGame(); });
 
-/* ---------- Ad break: watch a short ad for 10 more hints ----------
+/* ---------- Ad break: watch a short ad for 20 more hints ----------
    The "ad" is built into the game (game tips and promos). A real ad network could be shown here instead. */
-const AD_SECONDS = 8, AD_HINTS = 10;
+const AD_SECONDS = 8, AD_HINTS = 20;
 /* Ads: 100 built-in ads of five kinds (promo, tip, fun fact, joke, brain break), each with its own colour and animated picture.
    Shown in a shuffled order so every ad is seen before any repeats. All text here is fixed, written for this game. */
 const STAR_P = 'M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.4 6.1 20.5l1.2-6.5L2.5 9.4l6.6-.9z';
