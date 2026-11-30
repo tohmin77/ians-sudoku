@@ -883,8 +883,8 @@ function place(v){
   render(); flyDigit(v, i, 'pop');
   checkWin();
 }
-/* The digit leaves its number button and flies to the square like a rocket: it hops over two humps
-   (like Ian's drawing), and lands. It has a flame and a rainbow spark trail. Then it pops back into the button. */
+/* The digit leaves its number button and flies to the square like a rocket: it wiggles left, right and left
+   on the way (like Ian's drawing), and lands. It has a flame and a rainbow spark trail. Then it pops back into the button. */
 const SPARK_COLS = ['#ff3d7f','#ff8a1f','#f5b800','#17b26a','#00a99d','#2f6bff','#7c4dff'];
 function flyDigit(v, i, land){
   const cell = cells[i], btn = numBtns[v-1], dig = btn.querySelector('.d');
@@ -901,19 +901,16 @@ function flyDigit(v, i, land){
   document.body.appendChild(f);
   dig.classList.remove('back'); dig.classList.add('gone'); btn.flying = (btn.flying || 0) + 1;
   cell.classList.add('landing');
-  // Path: like Ian's drawing, two humps over the top with a dip between, then down into the square.
+  // Path: like Ian's drawing, a wiggly line from the button to the square that swings left, right, then left again.
   const sx = from.left + w/2, sy = from.top + h/2, ex = to.left + to.width/2, ey = to.top + to.height/2;
-  const W = innerWidth, gap = ex - sx;
-  // Put the dip out to one side so both humps are wide enough to see.
-  const side = (sx + ex) / 2 < W / 2 ? 1 : -1;  // swing out toward the roomier side
-  const spread = Math.max(0, Math.abs(ey - sy) * .38 - Math.abs(gap) / 2, 140 - Math.abs(gap));
-  const mx = Math.max(40, Math.min(W - 40, (sx + ex) / 2 + side * spread + (Math.random() - .5) * 30)), my = (sy + ey) / 2 + 30;
-  const hump1 = 150 + Math.random() * 60, hump2 = 110 + Math.random() * 50;
-  const top = 30;  // keep the top of each hump on screen
-  const k1x = (sx + mx) / 2, k1y = Math.max((4*top - sy - my) / 2, Math.min(sy, my) - hump1);   // control points sit above each half
-  const k2x = (mx + ex) / 2, k2y = Math.max((4*top - my - ey) / 2, Math.min(my, ey) - hump2);
-  const q = (t, a, k, b) => (1-t)*(1-t)*a + 2*(1-t)*t*k + t*t*b;
-  const pt = t => t < .5 ? [q(t*2, sx, k1x, mx), q(t*2, sy, k1y, my)] : [q(t*2-1, mx, k2x, ex), q(t*2-1, my, k2y, ey)];
+  const W = innerWidth, dx = ex - sx, dy = ey - sy, len = Math.hypot(dx, dy) || 1;
+  const px = dy / len, py = -dx / len;                      // sideways direction ("left" when flying upwards)
+  const A0 = Math.max(35, Math.min(95, len * .2));           // how far it swings
+  // Swing left first, like the drawing. Near the edge of the screen, swing right first or make smaller swings.
+  const over = (sg, a) => Math.max(0, ...[1/6, 1/2, 5/6].map(t => { const x = sx + dx*t + px*sg*a*Math.sin(3*Math.PI*t); return Math.max(20 - x, x - (W - 20)); }));
+  const sg = over(1, A0) > over(-1, A0) ? -1 : 1;
+  let A = A0; for(let k=0; k<12 && over(sg, A) > 0; k++) A *= .85;
+  const pt = t => { const o = sg * A * Math.sin(3 * Math.PI * t); return [Math.max(20, Math.min(W - 20, sx + dx*t + px*o)), sy + dy*t + py*o]; };
   const sc = cs / fs, N = 40, frames = [];
   for(let k=0;k<=N;k++){
     const t = k / N, e = t;
