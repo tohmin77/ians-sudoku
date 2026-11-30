@@ -303,8 +303,16 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 #confetti{position:fixed;inset:0;z-index:25;pointer-events:none;width:100%;height:100%}
 /* A placed number flies from its coloured button into the square */
-.flynum{position:fixed;z-index:15;display:grid;place-items:center;border-radius:14px;background:var(--b);color:var(--t);
-  font-family:var(--display);font-weight:800;font-size:1.8rem;line-height:1;pointer-events:none;box-shadow:0 8px 18px rgba(36,19,90,.3);will-change:transform}
+.flynum{position:fixed;z-index:15;display:grid;place-items:center;color:var(--t);font-family:var(--display);font-weight:800;line-height:1;pointer-events:none;will-change:transform;
+  -webkit-text-stroke:5px #fff;paint-order:stroke fill;filter:drop-shadow(0 4px 6px rgba(36,19,90,.35))}
+.flynum .flame{position:absolute;left:50%;top:88%;width:.42em;height:.62em;margin-left:-.21em;border-radius:50% 50% 50% 50%/30% 30% 70% 70%;
+  background:radial-gradient(circle at 50% 25%,#fff 0 18%,#ffd23f 30%,#ff8a1f 55%,rgba(255,61,127,0) 72%);-webkit-text-stroke:0;animation:flick .08s linear infinite alternate;transform-origin:50% 0}
+@keyframes flick{to{transform:scaleY(1.35) scaleX(.85)}}
+.spark{position:fixed;z-index:14;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;pointer-events:none;background:var(--c)}
+.num .d{display:inline-block}
+.num .d.gone{visibility:hidden}
+.num .d.back{animation:digback .3s ease-out}
+@keyframes digback{from{transform:scale(.2)}60%{transform:scale(1.25)}}
 .cell.landing{color:transparent!important}
 .cell.landing>*{visibility:hidden}
 
@@ -758,7 +766,7 @@ for(let v=1;v<=9;v++){
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'btn num';
   b.style.cssText = `--b:${NUM_BG[v-1]};--bd:${NUM_BD[v-1]};--t:${NUM_TX[v-1]}`;
-  b.innerHTML = `${v}<small></small>`;
+  b.innerHTML = `<span class="d">${v}</span><small></small>`;
   b.onclick = () => place(v);
   numpad.appendChild(b); numBtns.push(b);
 }
@@ -877,26 +885,60 @@ function place(v){
   render(); flyDigit(v, i, 'pop');
   checkWin();
 }
+/* The digit leaves its number button and flies to the square like a rocket: it blasts off in a random
+   direction, curves round, and lands. It has a flame and a rainbow spark trail. Then it pops back into the button. */
+const SPARK_COLS = ['#ff3d7f','#ff8a1f','#f5b800','#17b26a','#00a99d','#2f6bff','#7c4dff'];
 function flyDigit(v, i, land){
-  const cell = cells[i], btn = numBtns[v-1];
+  const cell = cells[i], btn = numBtns[v-1], dig = btn.querySelector('.d');
   const done = () => { cell.classList.remove('landing', 'pop', 'shake'); void cell.offsetWidth; cell.classList.add(land); };
   if((window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) || !btn.animate){ done(); return; }
-  const from = btn.getBoundingClientRect(), to = cell.getBoundingClientRect();
+  const from = dig.getBoundingClientRect(), to = cell.getBoundingClientRect();
   if(!from.width || !to.width){ done(); return; }
+  const fs = parseFloat(getComputedStyle(btn).fontSize), cs = parseFloat(getComputedStyle(cell).fontSize) * 1.12;
   const f = document.createElement('div');
-  f.className = 'flynum'; f.textContent = v; f.setAttribute('aria-hidden', 'true');
-  f.style.cssText = `left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;--b:${NUM_BG[v-1]};--t:${NUM_TX[v-1]}`;
+  f.className = 'flynum'; f.setAttribute('aria-hidden', 'true');
+  f.innerHTML = `<span class="flame"></span>${v}`;
+  const w = from.width, h = from.height;
+  f.style.cssText = `left:${from.left}px;top:${from.top}px;width:${w}px;height:${h}px;font-size:${fs}px;--t:${NUM_BG[v-1]}`;
   document.body.appendChild(f);
+  dig.classList.remove('back'); dig.classList.add('gone'); btn.flying = (btn.flying || 0) + 1;
   cell.classList.add('landing');
-  const dx = (to.left + to.width/2) - (from.left + from.width/2), dy = (to.top + to.height/2) - (from.top + from.height/2);
-  const sc = Math.min(to.width / from.width, to.height / from.height);
-  const lift = Math.min(60, Math.abs(dy) * 0.25 + 20);
-  const an = f.animate([
-    {transform: 'translate(0,0) scale(1)'},
-    {transform: `translate(${dx*0.55}px,${dy*0.55 - lift}px) scale(${(1+sc)/2 * 1.12})`, offset: .55},
-    {transform: `translate(${dx}px,${dy}px) scale(${sc})`, opacity: .9}
-  ], {duration: 420, easing: 'cubic-bezier(.35,.7,.35,1)'});
-  an.onfinish = an.oncancel = () => { f.remove(); done(); };
+  // Path: a curve from the button to the square. The first control point sends it off in a random direction.
+  const sx = from.left + w/2, sy = from.top + h/2, ex = to.left + to.width/2, ey = to.top + to.height/2;
+  const W = innerWidth, H = innerHeight, clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const ang = Math.random() * Math.PI * 2, far = 140 + Math.random() * 120;
+  const c1x = clamp(sx + Math.cos(ang) * far, 20, W - 20), c1y = clamp(sy + Math.sin(ang) * far, 20, H - 20);
+  const ang2 = Math.random() * Math.PI * 2, far2 = 70 + Math.random() * 90;
+  const c2x = clamp(ex + Math.cos(ang2) * far2, 20, W - 20), c2y = clamp(ey + Math.sin(ang2) * far2, 20, H - 20);
+  const pt = t => { const u = 1 - t; return [u*u*u*sx + 3*u*u*t*c1x + 3*u*t*t*c2x + t*t*t*ex, u*u*u*sy + 3*u*u*t*c1y + 3*u*t*t*c2y + t*t*t*ey]; };
+  const sc = cs / fs, N = 28, frames = [];
+  for(let k=0;k<=N;k++){
+    const t = k / N, e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;  // speed up, then slow down to land
+    const [x, y] = pt(e), [x2, y2] = pt(Math.min(1, e + .02));
+    let rot = Math.atan2(y2 - y, x2 - x) * 180 / Math.PI + 90;   // nose points the way it's flying
+    if(t > .82) rot = rot * (1 - (t - .82) / .18);                  // straighten up for landing
+    const s = t < .15 ? 1 + t * 3.4 : t > .8 ? 1.5 + (sc - 1.5) * (t - .8) / .2 : 1.5;
+    frames.push({transform: `translate(${x - sx}px,${y - sy}px) rotate(${k === N ? 0 : rot}deg) scale(${s})`, offset: t});
+  }
+  const dur = 720, an = f.animate(frames, {duration: dur, easing: 'linear'});
+  f.querySelector('.flame').animate([{opacity: 1}, {opacity: 1, offset: .78}, {opacity: 0}], {duration: dur, fill: 'forwards'});
+  let n = 0, raf;
+  const trail = () => {
+    const r = f.getBoundingClientRect();
+    if(n++ % 2 === 0 && r.width){
+      const sp = document.createElement('i'); sp.className = 'spark';
+      sp.style.cssText = `left:${r.left + r.width/2}px;top:${r.top + r.height/2}px;--c:${SPARK_COLS[n % SPARK_COLS.length]}`;
+      document.body.appendChild(sp);
+      const jx = (Math.random() - .5) * 26, jy = (Math.random() - .5) * 26;
+      sp.animate([{transform: 'scale(1)', opacity: .95}, {transform: `translate(${jx}px,${jy}px) scale(.1)`, opacity: 0}], {duration: 480, easing: 'ease-out'}).onfinish = () => sp.remove();
+    }
+    raf = requestAnimationFrame(trail);
+  };
+  raf = requestAnimationFrame(trail);
+  an.onfinish = an.oncancel = () => {
+    cancelAnimationFrame(raf); f.remove(); done();
+    if(--btn.flying <= 0){ btn.flying = 0; dig.classList.remove('gone'); void dig.offsetWidth; dig.classList.add('back'); }
+  };
 }
 function erase(){
   if(!G || G.over) return; const i = G.sel;
