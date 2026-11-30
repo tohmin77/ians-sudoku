@@ -461,7 +461,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <li><b>Hint</b> fills in a square for you.</li>
         <li><b>Restart</b> starts the level again. Tap it twice to be sure.</li></ul></section>
       <section style="--l:#00a99d"><h3><span>5</span>Hints</h3>
-        <p>Every level starts with <b>10 hints</b> (Impossible levels start with <b>50</b>). Hints you don't use move on to the next level the first time you finish it. If more than 50 are left, only a quarter move on.</p>
+        <p>Every level starts with <b>10 hints</b> (Impossible levels start with <b>50</b>). Hints you don't use move on to the next level the first time you finish it. If more than 50 are left, only a quarter move on. On Impossible levels, if more than 70 are left, half move on.</p>
         <p>Out of hints? Watch a short ad for <b>20 more</b>, or buy <b>1 hint for 10,000 coins</b>. You can't buy hints while your coins are below zero.</p></section>
       <section style="--l:#2f6bff"><h3><span>6</span>Levels and stars</h3>
         <p>Easy has levels 1–20, Medium 21–40, Hard 41–60 and Impossible 61–80. Finish a level to open the next one. Finish <b>7 levels</b> to unlock the next difficulty.</p>
@@ -667,6 +667,8 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 /* Coins: 10,000 for each level finished for the first time; 10,000 buys 1 hint. Buying is allowed with fewer than 10,000 coins
    (the total can drop below zero), but not while the total is already negative. */
 const CARRY_CAP = 50;
+/* Impossible levels: more than 70 left over and only half carry on (rounded, .5 up) */
+const IMP_CARRY_CAP = 70;
 const COINS_PER_LEVEL = 10000, PACK_HINTS = 1, PACK_COST = 10000;
 const coins = () => P.coins | 0;
 /* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60, Impossible 500 (DIFFS[].gems). Every 20 diamonds swaps for 1,000 coins (20→1,000, 40→2,000, 60→3,000 …) */
@@ -1026,7 +1028,8 @@ function checkWin(){
   if(!prev) delete P.carry[k];  // this level has used its carried hints
   /* More than 50 left over? Only a quarter carry on, rounded to the nearest (.5 rounds up): 54 → 14, 51 → 13, 53 → 13. */
   const left = (!prev && k < DIFFS.length * LEVELS) ? G.hints : 0;
-  const carried = left > CARRY_CAP ? Math.round(left / 4) : left;
+  const imp = !!DIFFS[G.di].free, cap = imp ? IMP_CARRY_CAP : CARRY_CAP;
+  const carried = left > cap ? Math.round(left / (imp ? 2 : 4)) : left;
   if(carried) P.carry[k + 1] = carried;
   const earned = prev ? 0 : COINS_PER_LEVEL;
   /* Diamonds come with a level's first finish; Impossible levels give theirs every time they're finished, replays too */
@@ -1045,8 +1048,8 @@ function checkWin(){
     showCoins(true);
   }
   $('winCarry').hidden = !carried;
-  if(carried) $('winCarry').textContent = left > CARRY_CAP
-    ? `${left} unused hints is over ${CARRY_CAP}, so a quarter (${carried}) carried to Level ${k + 1}`
+  if(carried) $('winCarry').textContent = left > cap
+    ? `${left} unused hints is over ${cap}, so ${imp ? 'half' : 'a quarter'} (${carried}) carried to Level ${k + 1}`
     : `${carried} unused hint${carried === 1 ? '' : 's'} carried to Level ${k + 1}`;
   const un = $('winUnlock');
   const unlockedNow = G.di < DIFFS.length - 1 && !nextWasOpen && diffUnlocked(G.di+1);
