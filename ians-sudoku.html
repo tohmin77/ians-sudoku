@@ -960,7 +960,7 @@ function hint(){
   if(i < 0) return;
   G.vals[i] = G.sol[i]; G.notes[i] = 0; G.given[i] = true; G.hinted[i] = true; G.hints--; G.sel = i; G.touched = true;
   for(const j of peersOf(i)) G.notes[j] &= ~(1<<G.sol[i]);
-  render({i, type:'pop'}); checkWin();
+  render(); flyDigit(G.sol[i], i, 'pop'); checkWin();  // the hint number flies out of its number button, like a placed one
 }
 
 function checkWin(){
