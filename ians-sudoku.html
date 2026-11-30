@@ -17,6 +17,7 @@
   --easy:#17b26a; --easy-d:#0d8a4f;
   --medium:#ff8a1f; --medium-d:#cf6400;
   --hard:#ff3d7f; --hard-d:#c81c5a;
+  --impossible:#2b1055; --impossible-d:#0f0326;
   --sun:#ffd23f; --sky:#2f6bff; --grape:#7c4dff; --grape-d:#5a2fd6; --mint:#2fd4c4; --teal:#00a99d;
   --bad:#e0234e; --bad-bg:#ffe1e8;
   --peer:#efe9ff; --same:#d9ccff; --sel:#ffd84d;
@@ -75,6 +76,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .diff:active{transform:translateY(6px);box-shadow:0 2px 0 var(--cd),0 6px 14px rgba(36,19,90,.25)}
 .diff.medium{--c:var(--medium);--cd:var(--medium-d)}
 .diff.hard{--c:var(--hard);--cd:var(--hard-d)}
+.diff.impossible{--c:var(--impossible);--cd:var(--impossible-d);background-image:radial-gradient(circle at 85% 20%,rgba(255,61,127,.45),transparent 55%),radial-gradient(circle at 10% 90%,rgba(47,107,255,.45),transparent 50%)}
 .diff.locked{--c:#9c90c4;--cd:#6f6499}
 .diff-name{font-family:var(--display);font-weight:800;font-size:2rem;line-height:1}
 .diff-meta{grid-column:1;font-weight:800;font-size:.98rem;opacity:.95}
@@ -120,6 +122,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .continue svg{width:36px;height:36px;flex:none}
 .lv-medium{--c:var(--medium);--cd:var(--medium-d)}
 .lv-hard{--c:var(--hard);--cd:var(--hard-d)}
+.lv-impossible{--c:var(--impossible);--cd:var(--impossible-d)}
 .hintline{max-width:600px;margin:22px auto 0;text-align:center;font-weight:800;color:#fff;text-shadow:0 2px 0 rgba(36,19,90,.45);text-wrap:balance}
 
 /* ---------- Game ---------- */
@@ -158,6 +161,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .stat span{font-size:.72rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft)}
 .stat.diffchip{background:var(--c);color:#fff;box-shadow:0 5px 0 var(--cd)}
 .stat.diffchip span{color:rgba(255,255,255,.9)}
+.stat.diffchip b{white-space:nowrap}
+.stat.diffchip b.long{font-size:.86rem;letter-spacing:-.01em}
 .tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .tool{position:relative;padding:10px 2px 9px;display:grid;justify-items:center;gap:4px;font-size:.86rem}
 .tool.armed{--b:var(--bad);--t:#fff;--bd:#a3122f}
@@ -461,12 +466,14 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <p>Every level starts with <b>10 hints</b>. Hints you don't use move on to the next level the first time you finish it. If more than 50 are left, only a quarter move on.</p>
         <p>Out of hints? Watch a short ad for <b>20 more</b>, or buy <b>1 hint for 10,000 coins</b>. You can't buy hints while your coins are below zero.</p></section>
       <section style="--l:#2f6bff"><h3><span>6</span>Levels and stars</h3>
-        <p>Easy has levels 1–20, Medium 21–40 and Hard 41–60. Finish a level to open the next one. Finish <b>7 levels</b> to unlock the next difficulty.</p>
+        <p>Easy has levels 1–20, Medium 21–40, Hard 41–60 and Impossible 61–80. Finish a level to open the next one. Finish <b>7 levels</b> to unlock the next difficulty.</p>
         <p>No mistakes = ★★★ &nbsp;·&nbsp; 1–2 mistakes = ★★ &nbsp;·&nbsp; more = ★</p></section>
       <section style="--l:#7c4dff"><h3><span>7</span>Coins, diamonds and the Shop</h3>
-        <p>Every new level you finish gives you <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b>10,000 coins</b> and diamonds: <svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b>Easy 20, Medium 40, Hard 60</b>.</p>
+        <p>Every new level you finish gives you <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b>10,000 coins</b> and diamonds: <svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b>Easy 20, Medium 40, Hard 60, Impossible 500</b>.</p>
         <p>In the <b>Shop</b>, every 20 diamonds swap for 1,000 coins. Pick a layer and tap Swap.</p></section>
-      <section style="--l:#c04dff"><h3><span>8</span>Saving</h3>
+      <section style="--l:#2b1055"><h3><span>8</span>Impossible levels</h3>
+        <p>Impossible levels start with only <b>5 numbers</b>, so there are lots of right answers. Any number that still lets you finish the puzzle counts as right.</p></section>
+      <section style="--l:#c04dff"><h3><span>9</span>Saving</h3>
         <p>Your game saves by itself. Tap <b>Continue</b> on the home screen to carry on.</p>
         <p>Playing on another device? Use <b>Save code</b> here and <b>Load code</b> there.</p></section>
     </div>
@@ -514,6 +521,8 @@ const DIFFS = [
   {key:'easy',   name:'Easy',   clues:[50,42], hints:10, gems:20},
   {key:'medium', name:'Medium', clues:[39,35], hints:10, gems:40},
   {key:'hard',   name:'Hard',   clues:[26,22], hints:10, gems:60},
+  /* Impossible: only 5 numbers given, so there are lots of right answers (see 'free' in place()) */
+  {key:'impossible', name:'Impossible', clues:[5,5], hints:10, gems:500, free:true},
 ];
 const NUM_BG = ['#ff3d7f','#ff8a1f','#ffc400','#17b26a','#2fd4c4','#2f6bff','#7c4dff','#c04dff','#ff5fa2'];
 const NUM_BD = ['#c81c5a','#cf6400','#c99700','#0d8a4f','#1a9d91','#1d48c4','#5a2fd6','#8f2bc9','#d43b7d'];
@@ -526,11 +535,12 @@ const $ = id => document.getElementById(id);
 const num = (di, n) => di*LEVELS + n;
 
 /* ---------- Progress (saved in this browser) ---------- */
-function blank(){ return {easy:{},medium:{},hard:{},carry:{},per:LEVELS}; }
+function blank(){ return {easy:{},medium:{},hard:{},impossible:{},carry:{},per:LEVELS}; }
 function load(){
   try{
     const p = JSON.parse(localStorage.getItem(KEY));
     if(p && p.easy && p.medium && p.hard){
+      if(!p.impossible) p.impossible = {};   // added later
       /* Each difficulty used to have 40 levels. Carried hints were stored by the old level numbers
          (Medium 41-80, Hard 81-120), so move them to the new numbers and drop ones for levels 21-40. */
       if(p.per !== LEVELS){
@@ -597,6 +607,29 @@ function singlesOnly(src){
     if(!moved) return false;
   }
 }
+/* Find one way to finish a board (0 = empty), or null if there is none. Used by Impossible levels. */
+function solveFrom(g0){
+  const g = g0.slice(), R = new Array(9).fill(0), C = new Array(9).fill(0), B = new Array(9).fill(0);
+  for(let i=0;i<81;i++){ const v = g[i]; if(!v) continue; const r = (i/9)|0, c = i%9, b = ((r/3)|0)*3 + ((c/3)|0), m = 1<<v;
+    if((R[r] | C[c] | B[b]) & m) return null; R[r] |= m; C[c] |= m; B[b] |= m; }
+  let nodes = 0;
+  const go = () => {
+    if(++nodes > 400000) return false;
+    let best = -1, bestM = 0, bestN = 10;
+    for(let i=0;i<81;i++){ if(g[i]) continue; const r = (i/9)|0, c = i%9, b = ((r/3)|0)*3 + ((c/3)|0);
+      const m = ~(R[r] | C[c] | B[b]) & 0x3FE; let n = 0; for(let x=m;x;x&=x-1) n++;
+      if(n < bestN){ best = i; bestM = m; bestN = n; if(n <= 1) break; } }
+    if(best < 0) return true;
+    if(!bestN) return false;
+    const r = (best/9)|0, c = best%9, b = ((r/3)|0)*3 + ((c/3)|0);
+    for(let v=1;v<=9;v++){ const m = 1<<v; if(!(bestM & m)) continue;
+      g[best] = v; R[r] |= m; C[c] |= m; B[b] |= m;
+      if(go()) return true;
+      g[best] = 0; R[r] &= ~m; C[c] &= ~m; B[b] &= ~m; }
+    return false;
+  };
+  return go() ? g : null;
+}
 /* A saved game only counts if it was made for this level's current puzzle */
 function validSave(di, n){
   const sv = SAVES[di+'-'+n];
@@ -618,7 +651,7 @@ function puzzle(di, n){
     for(const i of shuffle([...Array(81).keys()], r)){
       if(clues <= target) break;
       const v = p[i]; p[i] = 0;
-      const fine = di === 0 ? singlesOnly(p) : countSol(p.slice(), 2) === 1;
+      const fine = DIFFS[di].free ? true : di === 0 ? singlesOnly(p) : countSol(p.slice(), 2) === 1;
       if(!fine) p[i] = v; else clues--;
     }
     if(!best || clues < best.clues) best = {p, sol, clues};
@@ -637,7 +670,7 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 const CARRY_CAP = 50;
 const COINS_PER_LEVEL = 10000, PACK_HINTS = 1, PACK_COST = 10000;
 const coins = () => P.coins | 0;
-/* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60 (DIFFS[].gems). Every 20 diamonds swaps for 1,000 coins (20→1,000, 40→2,000, 60→3,000 …) */
+/* Diamonds for each level finished for the first time: Easy 20, Medium 40, Hard 60, Impossible 500 (DIFFS[].gems). Every 20 diamonds swaps for 1,000 coins (20→1,000, 40→2,000, 60→3,000 …) */
 const SWAP_GEMS = 20, SWAP_COINS = 1000;
 const gems = () => P.gems | 0;
 /* Shop: every deal stacked in layers. Layer n swaps n×20 diamonds for n×1,000 coins; 200 layers,
@@ -791,6 +824,7 @@ function openGame(di, n, opts){
   const sv = SAVES[di+'-'+n];
   if(validSave(di, n)){
     G.vals = sv.vals.slice(); G.notes = sv.notes.slice(); G.hinted = sv.hinted.slice();
+    if(DIFFS[di].free && Array.isArray(sv.sol) && sv.sol.length === 81 && p.every((v, i) => !v || sv.sol[i] === v)) G.sol = sv.sol.slice();
     G.given = p.map((v,i) => v > 0 || G.hinted[i]);
     G.mistakes = sv.mistakes | 0; G.hints = typeof sv.hints === 'number' ? sv.hints : HINTS; G.notesMode = !!sv.notesMode;
     G.startHints = typeof sv.startHints === 'number' ? sv.startHints : HINTS; bonus = 0;
@@ -804,6 +838,7 @@ function openGame(di, n, opts){
   $('gameTitle').textContent = `Level ${num(di,n)}`;
   $('chipName').textContent = d.name;
   const chip = $('diffChip');
+  $('chipName').classList.toggle('long', d.name.length > 7);
   chip.style.setProperty('--c', `var(--${d.key})`); chip.style.setProperty('--cd', `var(--${d.key}-d)`);
   $('chipName').nextElementSibling.textContent = `Level ${num(di,n)}`;
   clearInterval(tick); tick = setInterval(()=>{ $('timer').textContent = fmt(elapsed()); if(G && G.touched && !G.over && ++G.ticks % 10 === 0) saveGame(); }, 500);
@@ -862,7 +897,7 @@ function render(anim){
 
 function saveGame(){
   if(!G || G.over) return;
-  SAVES[G.di+'-'+G.n] = {vals: G.vals, notes: G.notes, hinted: G.hinted, mistakes: G.mistakes, hints: G.hints, startHints: G.startHints, notesMode: G.notesMode, elapsed: elapsed(), at: Date.now()};
+  SAVES[G.di+'-'+G.n] = {sol: DIFFS[G.di].free ? G.sol : undefined, vals: G.vals, notes: G.notes, hinted: G.hinted, mistakes: G.mistakes, hints: G.hints, startHints: G.startHints, notesMode: G.notesMode, elapsed: elapsed(), at: Date.now()};
   storeSaves();
 }
 
@@ -882,6 +917,11 @@ function place(v){
   if(G.vals[i] === v) return;
   G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
   G.vals[i] = v; G.notes[i] = 0;
+  if(v !== G.sol[i] && DIFFS[G.di].free){
+    /* Impossible: a number is right if the board can still be finished with it (and with every right number so far) */
+    const g = G.vals.map((x, k) => k === i ? v : (x && x === G.sol[k] ? x : 0));
+    const s2 = solveFrom(g); if(s2) G.sol = s2;
+  }
   if(v !== G.sol[i]){ G.mistakes++; render(); flyDigit(v, i, 'shake'); return; }
   for(const j of peersOf(i)) G.notes[j] &= ~(1<<v);
   render(); flyDigit(v, i, 'pop');
@@ -978,7 +1018,7 @@ function checkWin(){
   if(!G.vals.every((v,i) => v === G.sol[i])) return;
   G.over = true; const t = elapsed(); clearInterval(tick); $('timer').textContent = fmt(t);
   const d = DIFFS[G.di], stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
-  const nextWasOpen = G.di < 2 && diffUnlocked(G.di+1);
+  const nextWasOpen = G.di < DIFFS.length - 1 && diffUnlocked(G.di+1);
   const prev = P[d.key][G.n];
   P[d.key][G.n] = {stars: Math.max(stars, prev ? prev.stars : 0), time: prev ? Math.min(prev.time, t) : t};
   const k = num(G.di, G.n);
@@ -1007,7 +1047,7 @@ function checkWin(){
     ? `${left} unused hints is over ${CARRY_CAP}, so a quarter (${carried}) carried to Level ${k + 1}`
     : `${carried} unused hint${carried === 1 ? '' : 's'} carried to Level ${k + 1}`;
   const un = $('winUnlock');
-  const unlockedNow = G.di < 2 && !nextWasOpen && diffUnlocked(G.di+1);
+  const unlockedNow = G.di < DIFFS.length - 1 && !nextWasOpen && diffUnlocked(G.di+1);
   if(unlockedNow){
     $('certMain').textContent = `You unlocked ${DIFFS[G.di+1].name}!`;
     $('certSub').textContent = `For finishing ${UNLOCK_AT} ${d.name} levels`;
@@ -1076,7 +1116,7 @@ function makeCode(){
   const counts = DIFFS.map(x => { let k = 0; while(k < LEVELS && P[x.key][k+1]) k++; return k; });
   const stars = [];
   DIFFS.forEach((x, di) => { for(let n=1;n<=counts[di];n++) stars.push(Math.min(3, Math.max(1, P[x.key][n].stars|0))); });
-  const head = counts.map(c => bin(c, 6)).join('');
+  const head = counts.map(c => bin(c, 6)).join('');  // 4 difficulties; marked with a U after IAN
   let rle = '';
   for(let i=0;i<stars.length;){ let j = i; while(j < stars.length && stars[j] === stars[i] && j-i < 128) j++; rle += bin(stars[i]-1, 2) + bin(j-i-1, 7); i = j; }
   let big = 0n; for(let i=stars.length-1;i>=0;i--) big = big*3n + BigInt(stars[i]-1);
@@ -1092,21 +1132,22 @@ function makeCode(){
   let out = '', c = 0;
   for(let i=0;i<bits.length;i+=5){ const v = parseInt(bits.substr(i,5), 2); out += B32[v]; c = (c*7 + v + 1) % 32; }
   out += B32[c];
-  return 'IAN-' + out.match(/.{1,4}/g).join('-');
+  return 'IANU-' + out.match(/.{1,4}/g).join('-');
 }
 function readV2(txt){
   let t = txt.toUpperCase().replace(/[\s-]/g, '');
   if(!t.startsWith('IAN')) throw new Error('prefix');
-  const vals = [...t.slice(3).replace(/O/g, '0').replace(/[IL]/g, '1')].map(ch => B32.indexOf(ch));
+  const four = t.startsWith('IANU'), nd = four ? 4 : 3;   // codes made before Impossible had 3 difficulties
+  const vals = [...t.slice(four ? 4 : 3).replace(/O/g, '0').replace(/[IL]/g, '1')].map(ch => B32.indexOf(ch));
   if(vals.length < 2 || vals.some(v => v < 0)) throw new Error('char');
   const c = vals.pop(); let x = 0; for(const v of vals) x = (x*7 + v + 1) % 32;
   if(x !== c) throw new Error('check');
   const bits = vals.map(v => bin(v, 5)).join('');
   let pos = 0;
   const rd = w => { if(pos + w > bits.length) throw new Error('short'); const v = w ? parseInt(bits.substr(pos, w), 2) : 0; pos += w; return v; };
-  const mode = rd(2), counts = [rd(6), rd(6), rd(6)];
+  const mode = rd(2), counts = Array.from({length: nd}, () => rd(6));
   if(counts.some(k => k > 40)) throw new Error('count');  // codes made when each difficulty had 40 levels still load
-  const N = counts[0] + counts[1] + counts[2], stars = [];
+  const N = counts.reduce((a, b) => a + b, 0), stars = [];
   if(mode === 0){
     while(stars.length < N){ const v = rd(2) + 1, len = rd(7) + 1; if(v > 3) throw new Error('star'); for(let k=0;k<len;k++) stars.push(v); }
     if(stars.length !== N) throw new Error('len');
@@ -1121,7 +1162,7 @@ function readV2(txt){
     for(let i=0;i<N;i++){ stars.push(Number(big % 3n) + 1); big /= 3n; }
   } else throw new Error('mode');
   const p = blank(); let i = 0;
-  DIFFS.forEach((d, di) => { for(let n=1;n<=counts[di];n++){ const st = stars[i++]; if(n <= LEVELS) p[d.key][n] = {stars: st, time: 0}; } });
+  DIFFS.forEach((d, di) => { for(let n=1;n<=(counts[di]|0);n++){ const st = stars[i++]; if(n <= LEVELS) p[d.key][n] = {stars: st, time: 0}; } });
   return {p, s: {}};
 }
 function readShort(txt){
@@ -1134,14 +1175,14 @@ function readShort(txt){
   const c = bytes.pop();
   if(chk(bytes) !== c || bytes.length > 30) throw new Error('check');
   const p = blank();
-  for(let k=0;k<bytes.length*4 && k<DIFFS.length*40;k++){ const st = (bytes[k>>2] >> ((k&3)*2)) & 3; if(st && k%40 < LEVELS) p[DIFFS[(k/40)|0].key][k%40 + 1] = {stars: st, time: 0}; }
+  for(let k=0;k<bytes.length*4 && k<3*40;k++){ const st = (bytes[k>>2] >> ((k&3)*2)) & 3; if(st && k%40 < LEVELS) p[DIFFS[(k/40)|0].key][k%40 + 1] = {stars: st, time: 0}; }
   return {p, s: {}};
 }
 function readCode(txt){
   const t = txt.replace(/\s+/g, '');
   if(!t.startsWith(CODE_PREFIX)){ try{ return readV2(txt); }catch(e){ return readShort(txt); } }
   const d = JSON.parse(atob(t.slice(CODE_PREFIX.length)));
-  if(!d || !d.p || !DIFFS.every(x => d.p[x.key] && typeof d.p[x.key] === 'object')) throw new Error('shape');
+  if(!d || !d.p || !DIFFS.slice(0, 3).every(x => d.p[x.key] && typeof d.p[x.key] === 'object')) throw new Error('shape');
   return d;
 }
 function mergeIn(d){
@@ -1158,7 +1199,7 @@ function mergeIn(d){
   const s = d.s && typeof d.s === 'object' ? d.s : {};
   for(const id in s){
     const g = s[id];
-    if(!/^[0-2]-\d+$/.test(id) || !g || !Array.isArray(g.vals) || g.vals.length !== 81 || !Array.isArray(g.notes) || !Array.isArray(g.hinted)) continue;
+    if(!/^[0-3]-\d+$/.test(id) || !g || !Array.isArray(g.vals) || g.vals.length !== 81 || !Array.isArray(g.notes) || !Array.isArray(g.hinted)) continue;
     if(!SAVES[id] || (g.at || 0) > (SAVES[id].at || 0)) SAVES[id] = g;
   }
   save(); storeSaves();
@@ -1315,7 +1356,7 @@ const AD_LIST = [
   ['promo','#17b26a','Need a hand?','10,000 coins buy 1 extra hint. Tap the yellow button next to your coins.','coin'],
   ['promo','#7c4dff','Hard levels, big rewards','Every Hard level you finish gives you 60 diamonds.','gem'],
   ['promo','#ff3d7f','Rainbow numbers','Every correct number you place glows in a flowing rainbow.','tiles'],
-  ['promo','#00a99d','60 levels to beat','Easy, Medium and Hard each have 20 levels. How far can you go?','rocket'],
+  ['promo','#00a99d','80 levels to beat','Easy, Medium, Hard and Impossible each have 20 levels. How far can you go?','rocket'],
   ['promo','#ff5fa2','Don\'t save too many','If more than 50 hints are left, only a quarter of them carry to the next level.','bulb'],
   ['tip','#2f6bff','What\'s missing?','Count which numbers from 1 to 9 a row is still missing.','pencil'],
   ['tip','#ff8a1f','Tidy your notes','When you place a number, rub it out of the notes in the same row, column and box.','pencil'],
