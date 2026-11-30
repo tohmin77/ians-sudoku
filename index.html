@@ -470,7 +470,8 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <p>Every new level you finish gives you <svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#ffd23f" stroke="#c99700" stroke-width="2"/><circle cx="12" cy="12" r="6.2" fill="none" stroke="#e0a800" stroke-width="1.6"/><path d="M12 8.5v7" stroke="#c99700" stroke-width="2.2" stroke-linecap="round"/></svg><b>10,000 coins</b> and diamonds: <svg class="gem-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12l4 5.5-10 12.5L2 9z" fill="url(#gemRb)" stroke="#24135a" stroke-width="1.6" stroke-linejoin="round"/><path d="M2 9h20M9.2 3.5 7.6 9 12 21.5 16.4 9l-1.6-5.5" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linejoin="round"/><path d="M6.5 6.5 8 5" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/></svg><b>Easy 20, Medium 40, Hard 60, Impossible 500</b>.</p>
         <p>In the <b>Shop</b>, every 20 diamonds swap for 1,000 coins. Pick a layer and tap Swap.</p></section>
       <section style="--l:#2b1055"><h3><span>8</span>Impossible levels</h3>
-        <p>Impossible levels start with only <b>5 numbers</b>, so there are lots of right answers. Any number that still lets you finish the puzzle counts as right.</p></section>
+        <p>Impossible levels start with only <b>5 numbers</b>, so there are lots of right answers. Any number that still lets you finish the puzzle counts as right.</p>
+        <p>Every time you finish an Impossible level you get <b>500 diamonds</b>, even if you've finished it before.</p></section>
       <section style="--l:#c04dff"><h3><span>9</span>Saving</h3>
         <p>Your game saves by itself. Tap <b>Continue</b> on the home screen to carry on.</p>
         <p>Playing on another device? Use <b>Save code</b> here and <b>Load code</b> there.</p></section>
@@ -1028,16 +1029,19 @@ function checkWin(){
   const carried = left > CARRY_CAP ? Math.round(left / 4) : left;
   if(carried) P.carry[k + 1] = carried;
   const earned = prev ? 0 : COINS_PER_LEVEL;
-  const gemsWon = earned ? DIFFS[G.di].gems : 0;
-  if(earned){ P.coins = coins() + earned; P.gems = gems() + gemsWon; }
+  /* Diamonds come with a level's first finish; Impossible levels give theirs every time they're finished, replays too */
+  const gemsWon = (earned || DIFFS[G.di].free) ? DIFFS[G.di].gems : 0;
+  if(earned) P.coins = coins() + earned;
+  if(gemsWon) P.gems = gems() + gemsWon;
   save();
   delete SAVES[G.di+'-'+G.n]; storeSaves();
   $('winStars').innerHTML = [1,2,3].map(s => STAR(s<=stars?'on':'')).join('');
   $('winTime').textContent = fmt(t);
   $('winMistakes').textContent = G.mistakes;
-  $('winCoins').hidden = !earned;
-  if(earned){
-    $('winCoins').innerHTML = `<span>${$('homeCoinBar').querySelector('svg').outerHTML}+${earned.toLocaleString()} coins</span><span>${$('homeGemBar').querySelector('svg').outerHTML}+${gemsWon} diamonds</span>`;
+  $('winCoins').hidden = !earned && !gemsWon;
+  if(earned || gemsWon){
+    $('winCoins').innerHTML = (earned ? `<span>${$('homeCoinBar').querySelector('svg').outerHTML}+${earned.toLocaleString()} coins</span>` : '')
+      + `<span>${$('homeGemBar').querySelector('svg').outerHTML}+${gemsWon} diamonds</span>`;
     showCoins(true);
   }
   $('winCarry').hidden = !carried;
