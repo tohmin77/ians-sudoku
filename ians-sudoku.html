@@ -463,9 +463,9 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <li>Finish a row, column or box and <b>every</b> number in it turns rainbow.</li></ul></section>
       <section style="--l:#17b26a"><h3><span>4</span>The buttons</h3>
         <ul><li><b>Undo</b> takes back your last move.</li>
-        <li><b>Erase</b> clears the square you picked.</li>
+        <li><b>Erase</b> clears the square you picked. If it's highlighted, the colour comes off first.</li>
         <li><b>Notes</b> lets you pencil in small numbers you're not sure about (or press N).</li>
-        <li><b>Highlight</b> lets you colour any squares you like. Turn it on, tap squares to colour them, tap again to clear (or press H).</li>
+        <li><b>Highlight</b> lets you colour any squares you like. Turn it on and tap squares to colour them (or press H). To take a colour off, pick the square and tap <b>Erase</b>.</li>
         <li><b>Hint</b> fills in a square for you.</li>
         <li><b>Restart</b> starts the level again. Tap it twice to be sure.</li></ul></section>
       <section style="--l:#00a99d"><h3><span>5</span>Hints</h3>
@@ -804,7 +804,7 @@ for(let i=0;i<81;i++){
   b.dataset.base = b.className;
   b.onclick = () => {
     if(!G) return;
-    if(G.markMode && !G.over){ G.marks[i] = G.marks[i] ? 0 : 1; G.touched = true; saveGame(); }  // Highlight on: tap colours a square, tap again to clear
+    if(G.markMode && !G.over && !G.marks[i]){ G.marks[i] = 1; G.touched = true; saveGame(); }  // Highlight on: tap colours a square (Erase takes it off)
     G.sel = i; render();
   };
   boardEl.appendChild(b); cells.push(b);
@@ -1008,6 +1008,7 @@ function flyDigit(v, i, land){
 }
 function erase(){
   if(!G || G.over) return; const i = G.sel;
+  if(i >= 0 && G.marks[i]){ G.marks[i] = 0; G.touched = true; saveGame(); render(); return; }  // a highlighted square: Erase takes the colour off first
   if(i < 0 || locked(i) || (!G.vals[i] && !G.notes[i])) return;
   G.hist.push({i, v:G.vals[i], notes:G.notes[i]});
   G.touched = true; G.vals[i] = 0; G.notes[i] = 0; render();
@@ -1090,7 +1091,7 @@ $('undoBtn').onclick = undo;
 $('eraseBtn').onclick = erase;
 $('hintBtn').onclick = hint;
 $('notesBtn').onclick = () => { if(G){ G.notesMode = !G.notesMode; render(); } };
-const toggleMark = () => { if(!G) return; G.markMode = !G.markMode; render(); if(G.markMode) toast('Tap any squares to colour them. Tap again to clear.'); };
+const toggleMark = () => { if(!G) return; G.markMode = !G.markMode; render(); if(G.markMode) toast('Tap any squares to colour them. To take a colour off, pick the square and tap Erase.'); };
 $('markBtn').onclick = toggleMark;
 const restartBtn = $('restartBtn');
 const disarmRestart = () => { clearTimeout(restartBtn.t); restartBtn.classList.remove('armed'); $('restartLabel').textContent = 'Restart'; };
@@ -1272,7 +1273,7 @@ document.addEventListener('keydown', e => {
   if(k === 'Backspace' || k === 'Delete' || k === '0'){ erase(); e.preventDefault(); return; }
   if(k === 'n' || k === 'N'){ G.notesMode = !G.notesMode; render(); return; }
   if(k === 'h' || k === 'H'){ toggleMark(); return; }
-  if(k === ' ' && G.markMode && G.sel >= 0){ G.marks[G.sel] = G.marks[G.sel] ? 0 : 1; G.touched = true; saveGame(); render(); e.preventDefault(); return; }
+  if(k === ' ' && G.markMode && G.sel >= 0){ G.marks[G.sel] = 1; G.touched = true; saveGame(); render(); e.preventDefault(); return; }
   if((k === 'z' || k === 'Z') && (e.ctrlKey || e.metaKey)){ undo(); e.preventDefault(); return; }
   const mv = {ArrowUp:-9, ArrowDown:9, ArrowLeft:-1, ArrowRight:1}[k];
   if(mv !== undefined){
