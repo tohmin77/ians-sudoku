@@ -143,7 +143,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .cell.peer{background:var(--peer)}
 .cell.same{background:var(--same)}
 .cell.wrong{background:var(--bad-bg);color:var(--bad)}
+/* Squares Ian highlights himself (Highlight button) */
+.cell.mark{background:#a8ecff}
+.cell.mark.wrong{background:var(--bad-bg);box-shadow:inset 0 0 0 4px #a8ecff}
 .cell.sel{background:var(--sel)}
+.cell.sel.mark{box-shadow:inset 0 0 0 4px #4cc8f0}
 .cell:focus-visible{outline:3px solid var(--grape);outline-offset:-3px}
 .cell.pop{animation:pop .28s ease-out}
 .cell.shake{animation:shake .3s}
@@ -161,8 +165,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .stat.diffchip span{color:rgba(255,255,255,.9)}
 .stat.diffchip b{white-space:nowrap}
 .stat.diffchip b.long{font-size:.86rem;letter-spacing:-.01em}
-.tools{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.tool{position:relative;padding:10px 2px 9px;display:grid;justify-items:center;gap:4px;font-size:.86rem}
+.tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.tool{position:relative;padding:10px 1px 9px;display:grid;justify-items:center;gap:4px;font-size:clamp(.66rem,2.5vw,.86rem);white-space:nowrap;letter-spacing:-.01em}
 .tool.armed{--b:var(--bad);--t:#fff;--bd:#a3122f}
 .tool svg{width:24px;height:24px}
 .tool.on{--b:var(--grape);--t:#fff;--bd:var(--grape-d)}
@@ -388,6 +392,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
           <button class="btn tool" id="undoBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Undo</button>
           <button class="btn tool" id="eraseBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H8l-5-5 10-10 8 8-7 7"/><path d="M7 11l6 6"/></svg>Erase</button>
           <button class="btn tool" id="notesBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg><span id="notesLabel">Notes</span></button>
+          <button class="btn tool" id="markBtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l5 5-8 8H7v-5z"/><path d="M7 17l-3 3"/><path d="M3 21h8" stroke-width="3"/></svg><span id="markLabel">Highlight</span></button>
           <button class="btn tool" id="hintBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Hint<span class="count" id="hintCount">25</span></button>
           <button class="btn tool" id="restartBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3.5 3.5v5h5"/></svg><span id="restartLabel">Restart</span></button>
         </div>
@@ -458,6 +463,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <ul><li><b>Undo</b> takes back your last move.</li>
         <li><b>Erase</b> clears the square you picked.</li>
         <li><b>Notes</b> lets you pencil in small numbers you're not sure about (or press N).</li>
+        <li><b>Highlight</b> lets you colour any squares you like. Turn it on, tap squares to colour them, tap again to clear (or press H).</li>
         <li><b>Hint</b> fills in a square for you.</li>
         <li><b>Restart</b> starts the level again. Tap it twice to be sure.</li></ul></section>
       <section style="--l:#00a99d"><h3><span>5</span>Hints</h3>
@@ -794,7 +800,11 @@ for(let i=0;i<81;i++){
   if(c===2||c===5) b.classList.add('br'); if(c===8) b.classList.add('lc');
   if(r===2||r===5) b.classList.add('bb'); if(r===8) b.classList.add('lr');
   b.dataset.base = b.className;
-  b.onclick = () => { if(G){ G.sel = i; render(); } };
+  b.onclick = () => {
+    if(!G) return;
+    if(G.markMode && !G.over){ G.marks[i] = G.marks[i] ? 0 : 1; G.touched = true; saveGame(); }  // Highlight on: tap colours a square, tap again to clear
+    G.sel = i; render();
+  };
   boardEl.appendChild(b); cells.push(b);
 }
 const numpad = $('numpad'); const numBtns = [];
@@ -815,7 +825,7 @@ function openGame(di, n, opts){
   const HINTS = DIFFS[di].hints;
   const {p, sol} = puzzle(di, n);
   G = {di, n, sol, vals: p.slice(), given: p.map(v => v>0), hinted: new Array(81).fill(false),
-       notes: new Array(81).fill(0), sel: p.indexOf(0), mistakes: 0, hints: HINTS, notesMode: false,
+       notes: new Array(81).fill(0), marks: new Array(81).fill(0), markMode: false, sel: p.indexOf(0), mistakes: 0, hints: HINTS, notesMode: false,
        hist: [], start: Date.now(), elapsed: 0, paused: false, over: false, ticks: 0, touched: false};
   let bonus = 0;
   if(opts && typeof opts.startHints === 'number') G.hints = opts.startHints;
@@ -827,6 +837,7 @@ function openGame(di, n, opts){
     G.vals = sv.vals.slice(); G.notes = sv.notes.slice(); G.hinted = sv.hinted.slice();
     if(DIFFS[di].free && Array.isArray(sv.sol) && sv.sol.length === 81 && p.every((v, i) => !v || sv.sol[i] === v)) G.sol = sv.sol.slice();
     G.given = p.map((v,i) => v > 0 || G.hinted[i]);
+    if(Array.isArray(sv.marks) && sv.marks.length === 81) G.marks = sv.marks.slice();
     G.mistakes = sv.mistakes | 0; G.hints = typeof sv.hints === 'number' ? sv.hints : HINTS; G.notesMode = !!sv.notesMode;
     G.startHints = typeof sv.startHints === 'number' ? sv.startHints : HINTS; bonus = 0;
     /* A game saved before this difficulty's hints went up gets the extra hints too (e.g. Easy 25 → 30). */
@@ -868,8 +879,7 @@ function render(anim){
     let cls = b.dataset.base;
     if(G.given[i]) cls += G.hinted[i] ? ' hinted' : ' given';
     if(i === sel) cls += ' sel';
-    else if(v && sv && v === sv) cls += ' same';
-    else if(sel >= 0 && (r===sr || c===sc || bx===sb)) cls += ' peer';
+    if(G.marks[i]) cls += ' mark';
     if(v && v !== G.sol[i]) cls += ' wrong';
     if(anim && anim.i === i) cls += ' ' + anim.type;
     b.className = cls;
@@ -889,6 +899,8 @@ function render(anim){
   $('mistakes').textContent = G.mistakes;
   $('filled').textContent = left;
   $('hintCount').textContent = G.hints > 0 ? G.hints : 'AD';
+  $('markBtn').classList.toggle('on', G.markMode); $('markBtn').setAttribute('aria-pressed', G.markMode);
+  $('markLabel').textContent = G.markMode ? 'On' : 'Highlight';
   $('notesBtn').classList.toggle('on', G.notesMode);
   $('notesBtn').setAttribute('aria-pressed', G.notesMode);
   $('notesLabel').textContent = G.notesMode ? 'Notes on' : 'Notes';
@@ -898,7 +910,7 @@ function render(anim){
 
 function saveGame(){
   if(!G || G.over) return;
-  SAVES[G.di+'-'+G.n] = {sol: DIFFS[G.di].free ? G.sol : undefined, vals: G.vals, notes: G.notes, hinted: G.hinted, mistakes: G.mistakes, hints: G.hints, startHints: G.startHints, notesMode: G.notesMode, elapsed: elapsed(), at: Date.now()};
+  SAVES[G.di+'-'+G.n] = {sol: DIFFS[G.di].free ? G.sol : undefined, vals: G.vals, notes: G.notes, marks: G.marks, hinted: G.hinted, mistakes: G.mistakes, hints: G.hints, startHints: G.startHints, notesMode: G.notesMode, elapsed: elapsed(), at: Date.now()};
   storeSaves();
 }
 
@@ -1076,6 +1088,8 @@ $('undoBtn').onclick = undo;
 $('eraseBtn').onclick = erase;
 $('hintBtn').onclick = hint;
 $('notesBtn').onclick = () => { if(G){ G.notesMode = !G.notesMode; render(); } };
+const toggleMark = () => { if(!G) return; G.markMode = !G.markMode; render(); if(G.markMode) toast('Tap any squares to colour them. Tap again to clear.'); };
+$('markBtn').onclick = toggleMark;
 const restartBtn = $('restartBtn');
 const disarmRestart = () => { clearTimeout(restartBtn.t); restartBtn.classList.remove('armed'); $('restartLabel').textContent = 'Restart'; };
 restartBtn.onclick = () => {
@@ -1255,6 +1269,8 @@ document.addEventListener('keydown', e => {
   if(/^[1-9]$/.test(k)){ place(+k); e.preventDefault(); return; }
   if(k === 'Backspace' || k === 'Delete' || k === '0'){ erase(); e.preventDefault(); return; }
   if(k === 'n' || k === 'N'){ G.notesMode = !G.notesMode; render(); return; }
+  if(k === 'h' || k === 'H'){ toggleMark(); return; }
+  if(k === ' ' && G.markMode && G.sel >= 0){ G.marks[G.sel] = G.marks[G.sel] ? 0 : 1; G.touched = true; saveGame(); render(); e.preventDefault(); return; }
   if((k === 'z' || k === 'Z') && (e.ctrlKey || e.metaKey)){ undo(); e.preventDefault(); return; }
   const mv = {ArrowUp:-9, ArrowDown:9, ArrowLeft:-1, ArrowRight:1}[k];
   if(mv !== undefined){
