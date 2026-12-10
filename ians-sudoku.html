@@ -148,6 +148,13 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 /* Squares Ian highlights himself (Highlight button) */
 .cell.mark{background:#a8ecff}
 .cell.mark.wrong{background:var(--bad-bg);box-shadow:inset 0 0 0 4px #a8ecff}
+.eraser{position:fixed;left:0;top:0;width:76px;height:48px;margin:-24px 0 0 -38px;z-index:16;touch-action:none;cursor:grab;
+  filter:drop-shadow(0 6px 6px rgba(36,19,90,.35));transition:transform .1s;will-change:left,top}
+.eraser svg{width:100%;height:100%;display:block}
+.eraser.rub{cursor:grabbing;animation:rub .12s linear infinite alternate}
+@keyframes rub{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.crumb{position:fixed;z-index:15;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:2px;background:#ff8fb4;pointer-events:none}
+body.erasing #board{touch-action:none;cursor:crosshair}
 .cell.sel{background:var(--sel)}
 .cell.sel.mark{box-shadow:inset 0 0 0 4px #4cc8f0}
 .cell:focus-visible{outline:3px solid var(--grape);outline-offset:-3px}
@@ -383,6 +390,7 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
     </div>
     <div class="game-wrap">
       <div class="board-card"><div id="board" role="grid" aria-label="Sudoku board"></div></div>
+        <div class="eraser" id="eraser" hidden aria-hidden="true"><svg viewBox="0 0 64 40"><g transform="rotate(-18 32 20)"><rect x="6" y="9" width="52" height="24" rx="6" fill="#ff8fb4" stroke="#24135a" stroke-width="3"/><path d="M28 9h24a6 6 0 0 1 6 6v12a6 6 0 0 1-6 6H28z" fill="#5f8bff" stroke="#24135a" stroke-width="3" stroke-linejoin="round"/><path d="M12 14h10" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></g></svg></div>
       <div class="side">
         <div class="stats">
           <div class="stat diffchip" id="diffChip"><b id="chipName">Easy</b><span>Level</span></div>
@@ -463,9 +471,9 @@ button.coinbar{border:0;font:inherit;color:inherit;cursor:pointer}
         <li>Finish a row, column or box and <b>every</b> number in it turns rainbow.</li></ul></section>
       <section style="--l:#17b26a"><h3><span>4</span>The buttons</h3>
         <ul><li><b>Undo</b> takes back your last move.</li>
-        <li><b>Erase</b> clears the square you picked. If it's highlighted, the colour comes off first.</li>
+        <li><b>Erase</b> gives you an eraser. Drag it over squares to rub out colours, then your numbers and notes. Tap Erase again to put it away.</li>
         <li><b>Notes</b> lets you pencil in small numbers you're not sure about (or press N).</li>
-        <li><b>Highlight</b> lets you colour any squares you like. Turn it on and tap squares to colour them (or press H). To take a colour off, pick the square and tap <b>Erase</b>.</li>
+        <li><b>Highlight</b> lets you colour any squares you like. Turn it on and tap squares to colour them (or press H). To take a colour off, rub it with the <b>Erase</b> eraser.</li>
         <li><b>Hint</b> fills in a square for you.</li>
         <li><b>Restart</b> starts the level again. Tap it twice to be sure.</li></ul></section>
       <section style="--l:#00a99d"><h3><span>5</span>Hints</h3>
@@ -803,7 +811,7 @@ for(let i=0;i<81;i++){
   if(r===2||r===5) b.classList.add('bb'); if(r===8) b.classList.add('lr');
   b.dataset.base = b.className;
   b.onclick = () => {
-    if(!G) return;
+    if(!G || erasing) return;
     if(G.markMode && !G.over && !G.marks[i]){ G.marks[i] = 1; G.touched = true; saveGame(); }  // Highlight on: tap colours a square (Erase takes it off)
     G.sel = i; render();
   };
@@ -823,6 +831,7 @@ for(let v=1;v<=9;v++){
    Hints left over when level k is finished for the first time go only to level k+1 (P.carry[k+1]):
    Level 1 -> 2, Level 20 -> 21, and Level 8 never skips ahead to Level 21. */
 function openGame(di, n, opts){
+  if(erasing) setErasing(false);
   curDiff = di;
   const HINTS = DIFFS[di].hints;
   const {p, sol} = puzzle(di, n);
@@ -1088,10 +1097,56 @@ function checkWin(){
 
 /* ---------- Controls ---------- */
 $('undoBtn').onclick = undo;
-$('eraseBtn').onclick = erase;
+/* Erase: tapping the button brings out an eraser to drag over the board. Each square it rubs over loses its
+   highlight first, then Ian's own number or notes (right numbers and starting numbers stay, as before).
+   Tap Erase again to put it away. Backspace/Delete on a keyboard still erase the picked square. */
+const eraserEl = $('eraser');
+let erasing = false, rubbing = false, rubbed = new Set(), rubOffY = 0;
+function rubOut(i){
+  if(!G || G.over || rubbed.has(i)) return;
+  if(G.marks[i]){ G.marks[i] = 0; }
+  else if(!locked(i) && (G.vals[i] || G.notes[i])){ G.hist.push({i, v:G.vals[i], notes:G.notes[i]}); G.vals[i] = 0; G.notes[i] = 0; }
+  else return;
+  rubbed.add(i); G.touched = true; G.sel = i; render();
+  const r = cells[i].getBoundingClientRect();
+  for(let k=0;k<4;k++){ const c = document.createElement('i'); c.className = 'crumb';
+    c.style.cssText = `left:${r.left + r.width/2}px;top:${r.top + r.height/2}px`; document.body.appendChild(c);
+    c.animate([{transform:'translate(0,0)', opacity:1}, {transform:`translate(${(Math.random()-.5)*40}px,${10 + Math.random()*26}px) rotate(${Math.random()*180}deg)`, opacity:0}], {duration:450, easing:'ease-out'}).onfinish = () => c.remove(); }
+}
+function moveEraser(x, y){
+  eraserEl.style.left = x + 'px'; eraserEl.style.top = (y + rubOffY) + 'px';
+  if(!rubbing) return;
+  eraserEl.style.visibility = 'hidden';
+  const el = document.elementFromPoint(x, y + rubOffY); eraserEl.style.visibility = '';
+  const cell = el && el.closest && el.closest('.cell');
+  if(cell) rubOut(+cell.dataset.i);
+}
+function setErasing(on){
+  erasing = !!on && !!G && !G.over;
+  eraserEl.hidden = !erasing; document.body.classList.toggle('erasing', erasing);
+  $('eraseBtn').classList.toggle('on', erasing); $('eraseBtn').setAttribute('aria-pressed', erasing);
+  if(erasing){
+    const r = (cells[G.sel >= 0 ? G.sel : 40]).getBoundingClientRect(); rubOffY = 0;
+    moveEraser(r.left + r.width/2, r.top + r.height/2);
+    toast('Drag the eraser over squares to rub them out. Tap Erase again when you\'re done.');
+  } else if(G && G.touched) saveGame();
+}
+$('eraseBtn').onclick = () => setErasing(!erasing);
+const startRub = e => {
+  if(!erasing) return;
+  e.preventDefault(); rubbing = true; rubbed = new Set(); eraserEl.classList.add('rub');
+  rubOffY = e.pointerType === 'touch' ? -30 : 0;   // on a phone, keep the eraser just above Ian's finger so he can see it
+  try{ e.target.setPointerCapture(e.pointerId); }catch(_){}
+  moveEraser(e.clientX, e.clientY);
+};
+eraserEl.addEventListener('pointerdown', startRub);
+boardEl.addEventListener('pointerdown', startRub);
+document.addEventListener('pointermove', e => { if(erasing && rubbing) moveEraser(e.clientX, e.clientY); });
+const stopRub = () => { if(!rubbing) return; rubbing = false; eraserEl.classList.remove('rub'); if(G && G.touched) saveGame(); };
+document.addEventListener('pointerup', stopRub); document.addEventListener('pointercancel', stopRub);
 $('hintBtn').onclick = hint;
 $('notesBtn').onclick = () => { if(G){ G.notesMode = !G.notesMode; render(); } };
-const toggleMark = () => { if(!G) return; G.markMode = !G.markMode; render(); if(G.markMode) toast('Tap any squares to colour them. To take a colour off, pick the square and tap Erase.'); };
+const toggleMark = () => { if(!G) return; setErasing(false); G.markMode = !G.markMode; render(); if(G.markMode) toast('Tap any squares to colour them. Use the Erase eraser to take colours off.'); };
 $('markBtn').onclick = toggleMark;
 const restartBtn = $('restartBtn');
 const disarmRestart = () => { clearTimeout(restartBtn.t); restartBtn.classList.remove('armed'); $('restartLabel').textContent = 'Restart'; };
@@ -1110,7 +1165,7 @@ restartBtn.onclick = () => {
   toast('Level restarted');
 };
 $('levelsBack').onclick = () => { renderHome(); show('home'); };
-$('gameBack').onclick = () => { disarmRestart(); if(G && G.touched && !G.over) saveGame(); clearInterval(tick); G = null; openLevels(curDiff); };
+$('gameBack').onclick = () => { setErasing(false); disarmRestart(); if(G && G.touched && !G.over) saveGame(); clearInterval(tick); G = null; openLevels(curDiff); };
 $('certClose').onclick = () => { $('certModal').hidden = true; $('winNext').hidden ? $('winLevels').focus() : $('winNext').focus(); };
 $('winLevels').onclick = () => { $('winModal').hidden = true; openLevels(G.di); };
 $('winNext').onclick = () => { $('winModal').hidden = true; openGame(G.di, G.n + 1); };
